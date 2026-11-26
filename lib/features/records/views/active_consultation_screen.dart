@@ -1,0 +1,295 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import '../../../core/constants/app_assets.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/date_formatter.dart';
+import '../controller/cubit/consultation_cubit.dart';
+import '../controller/cubit/consultation_state.dart';
+import '../data/models/patient.dart';
+import '../widgets/consultation_tabs.dart';
+import '../widgets/create_prescription_button.dart';
+import '../widgets/document_tile.dart';
+import '../widgets/patient_header_card.dart';
+import '../widgets/section_header.dart';
+
+class ActiveConsultationScreen extends StatelessWidget {
+  const ActiveConsultationScreen({super.key, required this.patient});
+
+  final Patient patient;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => ConsultationCubit(patient),
+      child: const _ConsultationView(),
+    );
+  }
+}
+
+class _ConsultationView extends StatelessWidget {
+  const _ConsultationView();
+
+  @override
+  Widget build(BuildContext context) {
+    final patient = context.read<ConsultationCubit>().state.patient;
+
+    return Scaffold(
+      backgroundColor: AppColors.scaffoldBackground,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _TopBar(
+              title: patient.isActiveConsultation
+                  ? 'Active Consultation'
+                  : 'Patient Record',
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: Column(
+                  children: [
+                    _QueueRow(patient: patient),
+                    const SizedBox(height: 12),
+                    PatientHeaderCard(patient: patient),
+                    const SizedBox(height: 16),
+                    BlocBuilder<ConsultationCubit, ConsultationState>(
+                      builder: (context, state) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ConsultationTabs(
+                              selected: state.tab,
+                              onChanged: context
+                                  .read<ConsultationCubit>()
+                                  .selectTab,
+                            ),
+                            const SizedBox(height: 20),
+                            if (state.tab == ConsultationTab.prescriptions)
+                              _PrescriptionsTab(patient: state.patient)
+                            else
+                              _LabTestsTab(patient: state.patient),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: CreatePrescriptionButton(
+                onPressed: () {},
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(4.w, 4.h, 16.w, 4.h),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.arrow_back_rounded),
+            color: AppColors.textPrimary,
+          ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10.r),
+            child: Image.asset(
+              AppAssets.clinicFlowLogo,
+              width: 34.r,
+              height: 34.r,
+              fit: BoxFit.cover,
+            ),
+          ),
+          SizedBox(width: 10.w),
+          Text(
+            title,
+            style: AppTextStyles.titleLarge.copyWith(fontSize: 16.sp),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QueueRow extends StatelessWidget {
+  const _QueueRow({required this.patient});
+
+  final Patient patient;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        GestureDetector(
+          onTap: () => Navigator.of(context).maybePop(),
+          behavior: HitTestBehavior.opaque,
+          child: Row(
+            children: [
+              Icon(
+                Icons.arrow_back_rounded,
+                size: 16.sp,
+                color: AppColors.primaryMedium,
+              ),
+              SizedBox(width: 4.w),
+              Text(
+                'Queue',
+                style: AppTextStyles.bodySmall.copyWith(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.primaryMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (patient.isActiveConsultation)
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceWhite,
+              borderRadius: BorderRadius.circular(20.r),
+              border: Border.all(color: AppColors.surfaceGrayBlue),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 7.r,
+                  height: 7.r,
+                  decoration: const BoxDecoration(
+                    color: AppColors.success,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                SizedBox(width: 6.w),
+                Text(
+                  'IN CONSULTATION: ${(patient.consultationRoom ?? '').toUpperCase()}',
+                  style: AppTextStyles.caption.copyWith(
+                    fontSize: 9.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primaryMedium,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _PrescriptionsTab extends StatelessWidget {
+  const _PrescriptionsTab({required this.patient});
+
+  final Patient patient;
+
+  @override
+  Widget build(BuildContext context) {
+    final recentLabs = patient.labReports.take(2).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          title: 'Active & Past Medications',
+          trailing: '${patient.prescriptionsCount} on file',
+        ),
+        if (patient.prescriptions.isEmpty)
+          const _EmptyHint('No prescriptions on file')
+        else
+          for (final p in patient.prescriptions)
+            DocumentTile(
+              icon: Icons.medication_outlined,
+              iconColor: AppColors.primaryMedium,
+              iconBackground: AppColors.roleSwitcherBg,
+              title: p.medicationName,
+              subtitle:
+                  '${DateFormatter.monthShort(p.date)} ${p.date.day}, ${p.date.year}',
+            ),
+        SizedBox(height: 10.h),
+        const SectionHeader(title: 'Recent Lab Reports'),
+        if (recentLabs.isEmpty)
+          const _EmptyHint('No lab reports yet')
+        else
+          for (final l in recentLabs) _LabTile(report: l),
+      ],
+    );
+  }
+}
+
+class _LabTestsTab extends StatelessWidget {
+  const _LabTestsTab({required this.patient});
+
+  final Patient patient;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          title: 'Lab Reports (PDFs)',
+          trailing: '${patient.labsCount} on file',
+        ),
+        if (patient.labReports.isEmpty)
+          const _EmptyHint('No lab reports on file')
+        else
+          for (final l in patient.labReports) _LabTile(report: l),
+      ],
+    );
+  }
+}
+
+class _LabTile extends StatelessWidget {
+  const _LabTile({required this.report});
+
+  final LabReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    return DocumentTile(
+      icon: Icons.description_outlined,
+      iconColor: AppColors.error,
+      iconBackground: AppColors.surfaceGrayBlue,
+      title: report.title,
+      subtitle:
+          '${DateFormatter.monthShort(report.date)} ${report.date.day}, ${report.date.year}',
+    );
+  }
+}
+
+class _EmptyHint extends StatelessWidget {
+  const _EmptyHint(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 16.h),
+      child: Center(
+        child: Text(
+          text,
+          style: AppTextStyles.bodySmall.copyWith(fontSize: 12.sp),
+        ),
+      ),
+    );
+  }
+}

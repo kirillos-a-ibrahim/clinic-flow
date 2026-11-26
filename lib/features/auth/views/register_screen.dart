@@ -1,0 +1,289 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import '../../../core/constants/app_assets.dart';
+import '../../../core/routing/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/validators.dart';
+import '../cubit/register_cubit.dart';
+import '../widgets/blood_group_chips.dart';
+import '../widgets/register_field_card.dart';
+
+class RegisterScreen extends StatelessWidget {
+  const RegisterScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => RegisterCubit(),
+      child: BlocConsumer<RegisterCubit, RegisterState>(
+        listener: (context, state) {
+          if (state is RegisterSuccessState) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Account Created Successfully!')),
+            );
+          }
+        },
+        builder: (context, state) {
+          final cubit = context.read<RegisterCubit>();
+
+          return Scaffold(
+            backgroundColor: AppColors.scaffoldBackground,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              automaticallyImplyLeading: false,
+              title: SafeArea(
+                child: Row(
+                  children: [
+                    IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      icon: Icon(
+                        Icons.arrow_back_ios_new,
+                        color: AppColors.textPrimary,
+                        size: 20.sp,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    SizedBox(width: 8.w),
+                    Image.asset(
+                      AppAssets.logo,
+                      width: 32.w,
+                      height: 32.h,
+                    ),
+                    SizedBox(width: 2.w),
+                    Text(
+                      'ClinicFlow',
+                      style: AppTextStyles.titleLarge.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                SafeArea(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: 16.w),
+                    child: CircleAvatar(
+                      radius: 18.r,
+                      backgroundColor: AppColors.primary,
+                      child: Icon(
+                        Icons.person,
+                        color: AppColors.surfaceWhite,
+                        size: 20.sp,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            body: SafeArea(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 20.w,
+                  vertical: 12.h,
+                ),
+                child: Form(
+                  key: cubit.formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Create Account 👋',
+                        style: AppTextStyles.headlineMedium,
+                      ),
+                      SizedBox(height: 20.h),
+                      RegisterFieldCard(
+                        label: 'FULL NAME',
+                        field: TextFormField(
+                          controller: cubit.fullNameController,
+                          validator: (value) => AppValidators.validateRequired(
+                            value,
+                            fieldName: 'Full name',
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Ahmed Mohamed',
+                            hintStyle: AppTextStyles.bodyLarge.copyWith(
+                              color: AppColors.textMuted,
+                            ),
+                            prefixIcon: Padding(
+                              padding: EdgeInsets.all(6.r),
+                              child: CircleAvatar(
+                                radius: 18.r,
+                                backgroundColor: AppColors.scaffoldBackground,
+                                child: Icon(
+                                  Icons.person_outline,
+                                  color: AppColors.primary,
+                                  size: 20.sp,
+                                ),
+                              ),
+                            ),
+                            border: InputBorder.none,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      RegisterFieldCard(
+                        label: 'DATE OF BIRTH',
+                        field: TextFormField(
+                          controller: cubit.dateOfBirthController,
+                          readOnly: true,
+                          onTap: () => cubit.pickDateOfBirth(context),
+                          validator: (value) => AppValidators.validateRequired(
+                            value,
+                            fieldName: 'Date of birth',
+                          ),
+                          decoration: InputDecoration(
+                            hintText: '32 years (May 14, 1992)',
+                            hintStyle: AppTextStyles.bodyLarge.copyWith(
+                              color: AppColors.textMuted,
+                            ),
+                            prefixIcon: Padding(
+                              padding: EdgeInsets.all(6.r),
+                              child: CircleAvatar(
+                                radius: 18.r,
+                                backgroundColor: AppColors.scaffoldBackground,
+                                child: Icon(
+                                  Icons.cake_outlined,
+                                  color: AppColors.primary,
+                                  size: 20.sp,
+                                ),
+                              ),
+                            ),
+                            suffixIcon: Icon(
+                              Icons.calendar_today_outlined,
+                              size: 18.sp,
+                              color: AppColors.textSecondary,
+                            ),
+                            border: InputBorder.none,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      RegisterFieldCard(
+                        label: 'PHONE NUMBER',
+                        trailing: state is RegisterPhoneVerificationState &&
+                                state.isPhoneVerified
+                            ? Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 8.w,
+                                  vertical: 2.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.success.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(12.r),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.check,
+                                      size: 12.sp,
+                                      color: AppColors.success,
+                                    ),
+                                    SizedBox(width: 4.w),
+                                    Text(
+                                      'Verified',
+                                      style: AppTextStyles.caption.copyWith(
+                                        color: AppColors.success,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : null,
+                        field: TextFormField(
+                          controller: cubit.phoneNumberController,
+                          keyboardType: TextInputType.phone,
+                          onChanged: cubit.checkPhoneVerification,
+                          validator: AppValidators.validatePhone,
+                          decoration: InputDecoration(
+                            hintText: '01xxxxxxxxx',
+                            hintStyle: AppTextStyles.bodyLarge.copyWith(
+                              color: AppColors.textMuted,
+                            ),
+                            prefixIcon: Padding(
+                              padding: EdgeInsets.all(6.r),
+                              child: CircleAvatar(
+                                radius: 18.r,
+                                backgroundColor: AppColors.scaffoldBackground,
+                                child: Icon(
+                                  Icons.phone_outlined,
+                                  color: AppColors.primary,
+                                  size: 20.sp,
+                                ),
+                              ),
+                            ),
+                            border: InputBorder.none,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      BloodGroupChips(cubit: cubit),
+                      SizedBox(height: 24.h),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52.h,
+                        child: ElevatedButton(
+                          onPressed: cubit.register,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Create Account',
+                                style: AppTextStyles.buttonText.copyWith(
+                                  fontSize: 16.sp,
+                                ),
+                              ),
+                              SizedBox(width: 8.w),
+                              Icon(
+                                Icons.arrow_forward,
+                                color: AppColors.surfaceWhite,
+                                size: 18.sp,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'Already have an account? ',
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () => Navigator.pushNamed(
+                              context,
+                              AppRoutes.welcome,
+                            ),
+                            child: Text(
+                              'Sign In',
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 10.h),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

@@ -1,0 +1,15 @@
+part of 'edit_patient_cubit.dart';
+
+@immutable
+abstract class EditPatientState {}
+
+class EditPatientInitial extends EditPatientState {}
+
+class EditPatientBloodGroupChangedState extends EditPatientState {
+  final String selectedBloodGroup;
+  EditPatientBloodGroupChangedState(this.selectedBloodGroup);
+}
+
+class EditPatientLoadingState extends EditPatientState {}
+
+class EditPatientSuccessState extends EditPatientState {}

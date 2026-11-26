@@ -1,0 +1,471 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:file_picker/file_picker.dart';
+
+import '../../../core/constants/app_assets.dart';
+import '../../../core/routing/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../patient_home/widgets/patient_nav_bar.dart';
+import '../controller/cubit/record_state.dart';
+import '../controller/cubit/record_cubit.dart';
+
+class RecordsScreen extends StatelessWidget {
+  const RecordsScreen({super.key});
+
+  // اختيار ملف من الموبايل وإضافته للقائمة
+  // جزء معمول بال AI عشان استخدام الباكدج
+  Future<void> _uploadLab(BuildContext context) async {
+    PlatformFile? file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+    );
+
+    // لو اليوزر لغى الاختيار
+    if (file == null) {
+      return;
+    }
+
+    String fileName = file.name;
+
+    context.read<RecordsCubit>().uploadRecord(
+      RecordItem(
+        title: fileName,
+        date: _todayDate(),
+        isPrescription: false,
+        isNew: true,
+      ),
+    );
+
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Lab file uploaded')));
+  }
+
+  //
+  String _todayDate() {
+    List<String> months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    DateTime now = DateTime.now();
+    String day = now.day.toString().padLeft(2, '0');
+    // التاريخ بتاع كل ملف جديد هيتضاف
+    return '${months[now.month - 1]} $day, ${now.year}';
+  }
+
+  // عدد الروشتات
+  int _prescriptionsCount(List<RecordItem> records) {
+    int count = 0;
+    for (RecordItem item in records) {
+      if (item.isPrescription) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  // الملفات الموجوده في كل خانه
+  List<RecordItem> _filteredRecords(RecordsState state) {
+    if (state.selectedCategory == 0) {
+      return state.records;
+    }
+
+    List<RecordItem> list = [];
+    for (RecordItem item in state.records) {
+      if (state.selectedCategory == 1 && item.isPrescription) {
+        list.add(item);
+      }
+      if (state.selectedCategory == 2 && !item.isPrescription) {
+        list.add(item);
+      }
+    }
+    return list;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => RecordsCubit(),
+      child: Builder(
+        builder: (context) {
+          return Scaffold(
+            body: SafeArea(
+              child: BlocBuilder<RecordsCubit, RecordsState>(
+                builder: (context, state) {
+                  List<RecordItem> items = _filteredRecords(state);
+
+                  return Column(
+                    children: [
+                      apbar(),
+                      categoriesTitle(),
+                      categories(state, context),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
+                          children: [
+                            for (RecordItem item in items)
+                              recordcard(item, context),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+
+            floatingActionButton: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: uploadButton(context),
+            ),
+
+            bottomNavigationBar: PatientNavBar(
+              currentIndex: 2,
+              onTap: (index) {
+                if (index == 0) {
+                  Navigator.pushReplacementNamed(
+                    context,
+                    AppRoutes.patientHome,
+                  );
+                } else if (index == 1) {
+                  Navigator.pushReplacementNamed(
+                    context,
+                    AppRoutes.selectAppointment,
+                  );
+                } else if (index == 3) {
+                  Navigator.pushReplacementNamed(
+                    context,
+                    AppRoutes.patientProfile,
+                  );
+                }
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // الهيدر (اللوجو + الإشعارات + الصورة)
+  PreferredSizeWidget apbar() {
+    return AppBar(
+      centerTitle: false,
+      titleSpacing: 16,
+      toolbarHeight: 64,
+      automaticallyImplyLeading: false, // يلغي سهم الرجوع التلقائي
+      // backgroundColor: AppColors.surfaceWhite,
+      title: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.asset(
+              AppAssets.clinicFlowLogo,
+              width: 40,
+              height: 40,
+              fit: BoxFit.cover,
+            ),
+          ),
+
+          const SizedBox(width: 10),
+
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('ClinicFlow', style: AppTextStyles.bodySmall),
+              Text('Records', style: AppTextStyles.headlineSmall),
+            ],
+          ),
+        ],
+      ),
+
+      actions: [
+        // جرس الإشعارات مع النقطة الحمراء
+        Stack(
+          children: [
+            const Icon(
+              Icons.notifications_none,
+              size: 28,
+              color: AppColors.textPrimary,
+            ),
+
+            Positioned(
+              top: 2,
+              right: 3,
+              child: Container(
+                width: 9,
+                height: 9,
+                decoration: const BoxDecoration(
+                  color: AppColors.error,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(width: 14),
+
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: AppColors.surfaceGrayBlue,
+          backgroundImage: AssetImage(AppAssets.patientAnnaSmith),
+        ),
+
+        const SizedBox(width: 16),
+      ],
+    );
+  }
+
+  Widget categoriesTitle() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+
+      child: Row(
+        children: [
+          Text('Categories', style: AppTextStyles.titleLarge),
+          const Spacer(),
+          Text('Tap to filter', style: AppTextStyles.caption),
+        ],
+      ),
+    );
+  }
+
+  // الخانات
+  Widget categories(RecordsState state, BuildContext context) {
+    return SizedBox(
+      height: 56,
+
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+
+        children: [
+          filter(0, 'All Files', Icons.folder, state, context),
+
+          filter(
+            1,
+            'Doctor Prescriptions (${_prescriptionsCount(state.records)})',
+            Icons.assignment_outlined,
+            state,
+            context,
+          ),
+
+          filter(2, 'Patient Labs', Icons.biotech_outlined, state, context),
+        ],
+      ),
+    );
+  }
+
+  Widget filter(
+    int index,
+    String label,
+    IconData icon,
+    RecordsState state,
+    BuildContext context,
+  ) {
+    bool isSelected = state.selectedCategory == index;
+
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+
+      child: GestureDetector(
+        onTap: () {
+          context.read<RecordsCubit>().changeCategory(index);
+        },
+
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppColors.primaryMedium
+                : AppColors.surfaceWhite,
+            borderRadius: BorderRadius.circular(20),
+          ),
+
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: isSelected
+                    ? AppColors.surfaceWhite
+                    : AppColors.textPrimary,
+              ),
+
+              const SizedBox(width: 6),
+
+              Text(
+                label,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: isSelected
+                      ? AppColors.surfaceWhite
+                      : AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // شكل كل ملف متسجل
+  Widget recordcard(RecordItem item, BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+
+      decoration: BoxDecoration(
+        color: AppColors.surfaceWhite,
+        borderRadius: BorderRadius.circular(18),
+
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+
+      child: Row(
+        children: [
+          // أيقونة نوع الملف
+          Container(
+            width: 46,
+            height: 46,
+
+            decoration: BoxDecoration(
+              color: item.isPrescription
+                  ? const Color(0xFFEDE9FE)
+                  : AppColors.primaryMint.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(12),
+            ),
+
+            child: Icon(
+              item.isPrescription
+                  ? Icons.assignment_outlined
+                  : Icons.biotech_outlined,
+              color: item.isPrescription
+                  ? const Color(0xFF7C3AED)
+                  : AppColors.primaryMedium,
+            ),
+          ),
+
+          const SizedBox(width: 12),
+
+          // الاسم والتاريخ
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.titleLarge.copyWith(fontSize: 15),
+                      ),
+                    ),
+
+                    // علامة NEW
+                    if (item.isNew) ...[
+                      const SizedBox(width: 6),
+
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+
+                        decoration: BoxDecoration(
+                          color: AppColors.success.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+
+                        child: Text(
+                          'NEW',
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.success,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+
+                const SizedBox(height: 4),
+
+                Text(item.date, style: AppTextStyles.bodySmall),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: 8),
+
+          // زرار التحميل
+          GestureDetector(
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Downloading ${item.title}')),
+              );
+            },
+
+            child: Container(
+              width: 38,
+              height: 38,
+
+              decoration: const BoxDecoration(
+                color: AppColors.roleSwitcherBg,
+                shape: BoxShape.circle,
+              ),
+
+              child: const Icon(
+                Icons.file_download_outlined,
+                size: 20,
+                color: AppColors.primaryMedium,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // UpLoad زرار ال
+  Widget uploadButton(BuildContext context) {
+    return FloatingActionButton.extended(
+      onPressed: () {
+        _uploadLab(context);
+      },
+
+      backgroundColor: AppColors.primaryMedium,
+      elevation: 4,
+
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+
+      icon: const Icon(Icons.add_circle_outline, color: AppColors.surfaceWhite),
+
+      label: Text('Upload Lab', style: AppTextStyles.buttonText),
+    );
+  }
+}
