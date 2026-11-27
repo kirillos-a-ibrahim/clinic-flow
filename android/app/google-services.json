@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "595568248774",
+    "project_id": "clinicflow-depi-2026",
+    "storage_bucket": "clinicflow-depi-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:595568248774:android:ae56b2a321b5aa1a3b14c7",
+        "android_client_info": {
+          "package_name": "com.example.clinicflow"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXp8S7KWoeoPHefK6Ug6K0mDTOCd2TsTY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
