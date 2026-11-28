@@ -3,12 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/constants/app_assets.dart';
+import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../cubit/welcome_cubit.dart';
 import '../widgets/google_section.dart';
 import '../widgets/login_fields.dart';
-import '../widgets/role_switcher.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -22,6 +22,15 @@ class WelcomeScreen extends StatelessWidget {
           if (state is WelcomeLoginSuccessState) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Signed In Successfully!')),
+            );
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              state.isDoctor ? AppRoutes.doctorProfile : AppRoutes.patientHome,
+              (route) => false,
+            );
+          } else if (state is WelcomeErrorState) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.message)),
             );
           }
         },
@@ -58,8 +67,6 @@ class WelcomeScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      SizedBox(height: 20.h),
-                      RoleSwitcher(cubit: cubit),
                       SizedBox(height: 24.h),
                       Text(
                         'Welcome Back 👋',
@@ -72,24 +79,34 @@ class WelcomeScreen extends StatelessWidget {
                         width: double.infinity,
                         height: 50.h,
                         child: ElevatedButton(
-                          onPressed: cubit.login,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                'Sign In',
-                                style: AppTextStyles.buttonText.copyWith(
-                                  fontSize: 16.sp,
+                          onPressed:
+                              state is WelcomeLoadingState ? null : cubit.login,
+                          child: state is WelcomeLoadingState
+                              ? SizedBox(
+                                  width: 22.r,
+                                  height: 22.r,
+                                  child: const CircularProgressIndicator(
+                                    color: AppColors.surfaceWhite,
+                                    strokeWidth: 2.5,
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Sign In',
+                                      style: AppTextStyles.buttonText.copyWith(
+                                        fontSize: 16.sp,
+                                      ),
+                                    ),
+                                    SizedBox(width: 8.w),
+                                    Icon(
+                                      Icons.arrow_forward,
+                                      size: 18.sp,
+                                      color: AppColors.surfaceWhite,
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              SizedBox(width: 8.w),
-                              Icon(
-                                Icons.arrow_forward,
-                                size: 18.sp,
-                                color: AppColors.surfaceWhite,
-                              ),
-                            ],
-                          ),
                         ),
                       ),
                       SizedBox(height: 25.h),
