@@ -12,10 +12,18 @@ class RegisterCubit extends Cubit<RegisterState> {
 
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   final TextEditingController fullNameController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
   final TextEditingController dateOfBirthController = TextEditingController();
   final TextEditingController phoneNumberController = TextEditingController();
   bool isPhoneVerified = false;
+  bool isPasswordObscured = true;
   String? selectedBloodGroup;
+
+  void togglePasswordVisibility() {
+    isPasswordObscured = !isPasswordObscured;
+    emit(RegisterPasswordVisibilityChangedState());
+  }
 
   void pickDateOfBirth(BuildContext context) async {
     final picked = await showDatePicker(
@@ -53,6 +61,8 @@ class RegisterCubit extends Cubit<RegisterState> {
   @override
   Future<void> close() {
     fullNameController.dispose();
+    emailController.dispose();
+    passwordController.dispose();
     dateOfBirthController.dispose();
     phoneNumberController.dispose();
     return super.close();

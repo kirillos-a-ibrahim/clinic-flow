@@ -128,6 +128,68 @@ class RegisterScreen extends StatelessWidget {
                       ),
                       SizedBox(height: 16.h),
                       RegisterFieldCard(
+                        label: 'EMAIL',
+                        field: TextFormField(
+                          controller: cubit.emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          validator: AppValidators.validateEmail,
+                          decoration: InputDecoration(
+                            hintText: 'ahmed@gmail.com',
+                            hintStyle: AppTextStyles.bodyLarge.copyWith(
+                              color: AppColors.textMuted,
+                            ),
+                            prefixIcon: Padding(
+                              padding: EdgeInsets.all(6.r),
+                              child: CircleAvatar(
+                                radius: 18.r,
+                                backgroundColor: AppColors.scaffoldBackground,
+                                child: Icon(
+                                  Icons.email_outlined,
+                                  color: AppColors.primary,
+                                  size: 20.sp,
+                                ),
+                              ),
+                            ),
+                            border: InputBorder.none,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      RegisterFieldCard(
+                        label: 'PASSWORD',
+                        field: TextFormField(
+                          controller: cubit.passwordController,
+                          obscureText: cubit.isPasswordObscured,
+                          validator: AppValidators.validatePassword,
+                          decoration: InputDecoration(
+                            prefixIcon: Padding(
+                              padding: EdgeInsets.all(6.r),
+                              child: CircleAvatar(
+                                radius: 18.r,
+                                backgroundColor: AppColors.scaffoldBackground,
+                                child: Icon(
+                                  Icons.lock_outline,
+                                  color: AppColors.primary,
+                                  size: 20.sp,
+                                ),
+                              ),
+                            ),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                cubit.isPasswordObscured
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                color: AppColors.textSecondary,
+                                size: 20.sp,
+                              ),
+                              onPressed: cubit.togglePasswordVisibility,
+                            ),
+                            border: InputBorder.none,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      RegisterFieldCard(
                         label: 'DATE OF BIRTH',
                         field: TextFormField(
                           controller: cubit.dateOfBirthController,

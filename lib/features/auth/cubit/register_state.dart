@@ -14,4 +14,6 @@ class RegisterPhoneVerificationState extends RegisterState {
 
 class RegisterBloodGroupChangedState extends RegisterState {}
 
+class RegisterPasswordVisibilityChangedState extends RegisterState {}
+
 class RegisterSuccessState extends RegisterState {}
