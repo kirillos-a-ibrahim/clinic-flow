@@ -10,7 +10,6 @@ import '../../../core/utils/validators.dart';
 import '../cubit/register_cubit.dart';
 import '../widgets/blood_group_chips.dart';
 import '../widgets/register_field_card.dart';
-import '../widgets/role_switcher.dart';
 
 class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key});
@@ -27,9 +26,7 @@ class RegisterScreen extends StatelessWidget {
             );
             Navigator.pushNamedAndRemoveUntil(
               context,
-              state.isPatient
-                  ? AppRoutes.patientHome
-                  : AppRoutes.doctorMainLayout,
+              AppRoutes.patientHome,
               (route) => false,
             );
           } else if (state is RegisterErrorState) {
@@ -83,18 +80,11 @@ class RegisterScreen extends StatelessWidget {
                     child: CircleAvatar(
                       radius: 18.r,
                       backgroundColor: AppColors.primary,
-                      child: cubit.isPatient
-                          ? Icon(
-                              Icons.person,
-                              color: AppColors.surfaceWhite,
-                              size: 20.sp,
-                            )
-                          : Image.asset(
-                              AppAssets.doctorIcon,
-                              width: 20.r,
-                              height: 20.r,
-                              color: AppColors.surfaceWhite,
-                            ),
+                      child: Icon(
+                        Icons.person,
+                        color: AppColors.surfaceWhite,
+                        size: 20.sp,
+                      ),
                     ),
                   ),
                 ),
@@ -111,32 +101,21 @@ class RegisterScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      RoleSwitcher(
-                        isPatient: cubit.isPatient,
-                        onChanged: cubit.changeRole,
-                      ),
-                      SizedBox(height: 20.h),
                       Text(
                         'Create Account 👋',
                         style: AppTextStyles.headlineMedium,
                       ),
                       SizedBox(height: 20.h),
                       RegisterFieldCard(
-                        label: cubit.isPatient
-                            ? 'FULL NAME'
-                            : 'FULL NAME & TITLE',
+                        label: 'FULL NAME',
                         field: TextFormField(
                           controller: cubit.fullNameController,
                           validator: (value) => AppValidators.validateRequired(
                             value,
-                            fieldName: cubit.isPatient
-                                ? 'Full name'
-                                : 'Full name & title',
+                            fieldName: 'Full name',
                           ),
                           decoration: InputDecoration(
-                            hintText: cubit.isPatient
-                                ? 'Ahmed Mohamed'
-                                : 'Dr. Ahmed Mohamed, MD',
+                            hintText: 'Ahmed Mohamed',
                             hintStyle: AppTextStyles.bodyLarge.copyWith(
                               color: AppColors.textMuted,
                             ),
@@ -219,179 +198,105 @@ class RegisterScreen extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: 16.h),
-                      if (cubit.isPatient) ...[
-                        RegisterFieldCard(
-                          label: 'DATE OF BIRTH',
-                          field: TextFormField(
-                            controller: cubit.dateOfBirthController,
-                            readOnly: true,
-                            onTap: () => cubit.pickDateOfBirth(context),
-                            validator: (value) =>
-                                AppValidators.validateRequired(
-                              value,
-                              fieldName: 'Date of birth',
+                      RegisterFieldCard(
+                        label: 'DATE OF BIRTH',
+                        field: TextFormField(
+                          controller: cubit.dateOfBirthController,
+                          readOnly: true,
+                          onTap: () => cubit.pickDateOfBirth(context),
+                          validator: (value) => AppValidators.validateRequired(
+                            value,
+                            fieldName: 'Date of birth',
+                          ),
+                          decoration: InputDecoration(
+                            hintText: '32 years (May 14, 1992)',
+                            hintStyle: AppTextStyles.bodyLarge.copyWith(
+                              color: AppColors.textMuted,
                             ),
-                            decoration: InputDecoration(
-                              hintText: '32 years (May 14, 1992)',
-                              hintStyle: AppTextStyles.bodyLarge.copyWith(
-                                color: AppColors.textMuted,
-                              ),
-                              prefixIcon: Padding(
-                                padding: EdgeInsets.all(6.r),
-                                child: CircleAvatar(
-                                  radius: 18.r,
-                                  backgroundColor: AppColors.scaffoldBackground,
-                                  child: Icon(
-                                    Icons.cake_outlined,
-                                    color: AppColors.primary,
-                                    size: 20.sp,
-                                  ),
+                            prefixIcon: Padding(
+                              padding: EdgeInsets.all(6.r),
+                              child: CircleAvatar(
+                                radius: 18.r,
+                                backgroundColor: AppColors.scaffoldBackground,
+                                child: Icon(
+                                  Icons.cake_outlined,
+                                  color: AppColors.primary,
+                                  size: 20.sp,
                                 ),
                               ),
-                              suffixIcon: Icon(
-                                Icons.calendar_today_outlined,
-                                size: 18.sp,
-                                color: AppColors.textSecondary,
-                              ),
-                              border: InputBorder.none,
                             ),
-                          ),
-                        ),
-                        SizedBox(height: 16.h),
-                        RegisterFieldCard(
-                          label: 'PHONE NUMBER',
-                          trailing: state is RegisterPhoneVerificationState &&
-                                  state.isPhoneVerified
-                              ? Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 8.w,
-                                    vertical: 2.h,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.success
-                                        .withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(12.r),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.check,
-                                        size: 12.sp,
-                                        color: AppColors.success,
-                                      ),
-                                      SizedBox(width: 4.w),
-                                      Text(
-                                        'Verified',
-                                        style: AppTextStyles.caption.copyWith(
-                                          color: AppColors.success,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : null,
-                          field: TextFormField(
-                            controller: cubit.phoneNumberController,
-                            keyboardType: TextInputType.phone,
-                            onChanged: cubit.checkPhoneVerification,
-                            validator: AppValidators.validatePhone,
-                            decoration: InputDecoration(
-                              hintText: '01xxxxxxxxx',
-                              hintStyle: AppTextStyles.bodyLarge.copyWith(
-                                color: AppColors.textMuted,
-                              ),
-                              prefixIcon: Padding(
-                                padding: EdgeInsets.all(6.r),
-                                child: CircleAvatar(
-                                  radius: 18.r,
-                                  backgroundColor: AppColors.scaffoldBackground,
-                                  child: Icon(
-                                    Icons.phone_outlined,
-                                    color: AppColors.primary,
-                                    size: 20.sp,
-                                  ),
-                                ),
-                              ),
-                              border: InputBorder.none,
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: 16.h),
-                        BloodGroupChips(cubit: cubit),
-                      ] else ...[
-                        RegisterFieldCard(
-                          label: 'MEDICAL SPECIALTY',
-                          field: TextFormField(
-                            controller: cubit.specialtyController,
-                            validator: (value) =>
-                                AppValidators.validateRequired(
-                              value,
-                              fieldName: 'Medical specialty',
-                            ),
-                            decoration: InputDecoration(
-                              hintText: 'General & Internal Medicine',
-                              hintStyle: AppTextStyles.bodyLarge.copyWith(
-                                color: AppColors.textMuted,
-                              ),
-                              prefixIcon: Padding(
-                                padding: EdgeInsets.all(6.r),
-                                child: CircleAvatar(
-                                  radius: 18.r,
-                                  backgroundColor: AppColors.scaffoldBackground,
-                                  child: Padding(
-                                    padding: EdgeInsets.all(8.r),
-                                    child: Image.asset(
-                                      AppAssets.doctorIcon,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              border: InputBorder.none,
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: 16.h),
-                        RegisterFieldCard(
-                          label: 'CLINICAL EXPERIENCE',
-                          trailing: Text(
-                            'Years in Practice',
-                            style: AppTextStyles.caption.copyWith(
+                            suffixIcon: Icon(
+                              Icons.calendar_today_outlined,
+                              size: 18.sp,
                               color: AppColors.textSecondary,
                             ),
-                          ),
-                          field: TextFormField(
-                            controller: cubit.experienceController,
-                            keyboardType: TextInputType.number,
-                            validator: (value) =>
-                                AppValidators.validateRequired(
-                              value,
-                              fieldName: 'Clinical experience',
-                            ),
-                            decoration: InputDecoration(
-                              hintText: '12 Years',
-                              hintStyle: AppTextStyles.bodyLarge.copyWith(
-                                color: AppColors.textMuted,
-                              ),
-                              prefixIcon: Padding(
-                                padding: EdgeInsets.all(6.r),
-                                child: CircleAvatar(
-                                  radius: 18.r,
-                                  backgroundColor: AppColors.scaffoldBackground,
-                                  child: Icon(
-                                    Icons.workspace_premium_outlined,
-                                    color: AppColors.primary,
-                                    size: 20.sp,
-                                  ),
-                                ),
-                              ),
-                              border: InputBorder.none,
-                            ),
+                            border: InputBorder.none,
                           ),
                         ),
-                      ],
+                      ),
+                      SizedBox(height: 16.h),
+                      RegisterFieldCard(
+                        label: 'PHONE NUMBER',
+                        trailing: state is RegisterPhoneVerificationState &&
+                                state.isPhoneVerified
+                            ? Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 8.w,
+                                  vertical: 2.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.success
+                                      .withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(12.r),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.check,
+                                      size: 12.sp,
+                                      color: AppColors.success,
+                                    ),
+                                    SizedBox(width: 4.w),
+                                    Text(
+                                      'Verified',
+                                      style: AppTextStyles.caption.copyWith(
+                                        color: AppColors.success,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : null,
+                        field: TextFormField(
+                          controller: cubit.phoneNumberController,
+                          keyboardType: TextInputType.phone,
+                          onChanged: cubit.checkPhoneVerification,
+                          validator: AppValidators.validatePhone,
+                          decoration: InputDecoration(
+                            hintText: '01xxxxxxxxx',
+                            hintStyle: AppTextStyles.bodyLarge.copyWith(
+                              color: AppColors.textMuted,
+                            ),
+                            prefixIcon: Padding(
+                              padding: EdgeInsets.all(6.r),
+                              child: CircleAvatar(
+                                radius: 18.r,
+                                backgroundColor: AppColors.scaffoldBackground,
+                                child: Icon(
+                                  Icons.phone_outlined,
+                                  color: AppColors.primary,
+                                  size: 20.sp,
+                                ),
+                              ),
+                            ),
+                            border: InputBorder.none,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      BloodGroupChips(cubit: cubit),
                       SizedBox(height: 24.h),
                       SizedBox(
                         width: double.infinity,
