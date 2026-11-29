@@ -4,6 +4,7 @@ import '../../features/auth/views/register_screen.dart';
 import '../../features/auth/views/welcome_screen.dart';
 import '../../features/booking/views/confirmed_appointment_view.dart';
 import '../../features/booking/views/select_appointment_view.dart';
+import '../../features/doctor_main_layout/views/doctor_main_layout_screen.dart';
 import '../../features/doctor_profile/views/doctor_profile_screen.dart';
 import '../../features/doctor_profile/views/edit_doctor_screen.dart';
 import '../../features/forget_password/views/forgot_password_screen.dart';
@@ -39,6 +40,10 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const EditPatientScreen());
       case AppRoutes.doctorProfile:
         return MaterialPageRoute(builder: (_) => const DoctorProfileScreen());
+      case AppRoutes.doctorMainLayout:
+        return MaterialPageRoute(
+          builder: (_) => const DoctorMainLayoutScreen(),
+        );
       case AppRoutes.editDoctor:
         return MaterialPageRoute(builder: (_) => const EditDoctorScreen());
       case AppRoutes.selectAppointment:
