@@ -27,7 +27,7 @@ class SplashCubit extends Cubit<SplashState> {
           .get();
 
       if (doctorDoc.exists) {
-        emit(SplashNavigateState(AppRoutes.doctorProfile));
+        emit(SplashNavigateState(AppRoutes.doctorMainLayout));
       } else {
         emit(SplashNavigateState(AppRoutes.patientHome));
       }

@@ -25,7 +25,7 @@ class WelcomeScreen extends StatelessWidget {
             );
             Navigator.pushNamedAndRemoveUntil(
               context,
-              state.isDoctor ? AppRoutes.doctorProfile : AppRoutes.patientHome,
+              state.isDoctor ? AppRoutes.doctorMainLayout : AppRoutes.patientHome,
               (route) => false,
             );
           } else if (state is WelcomeErrorState) {

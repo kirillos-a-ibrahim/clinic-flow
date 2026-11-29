@@ -12,7 +12,20 @@
           "package_name": "com.example.clinicflow"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "595568248774-2dqt42fmjpguj54efvvias8u9msfqnka.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.clinicflow",
+            "certificate_hash": "e99ccb2563dc9a1d77b08e812d966ec05ae085fe"
+          }
+        },
+        {
+          "client_id": "595568248774-sgp1o4kk6nqgqhl1pmq7or8blpvbute7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAXp8S7KWoeoPHefK6Ug6K0mDTOCd2TsTY"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "595568248774-sgp1o4kk6nqgqhl1pmq7or8blpvbute7.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "595568248774-1kf362vdcn8m0ss862cfksmt56chd4u5.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.clinicflow"
+              }
+            }
+          ]
         }
       }
     }
