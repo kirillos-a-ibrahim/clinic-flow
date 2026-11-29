@@ -29,7 +29,7 @@ class RegisterScreen extends StatelessWidget {
               context,
               state.isPatient
                   ? AppRoutes.patientHome
-                  : AppRoutes.doctorProfile,
+                  : AppRoutes.doctorMainLayout,
               (route) => false,
             );
           } else if (state is RegisterErrorState) {

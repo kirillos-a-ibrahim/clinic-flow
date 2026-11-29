@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
+import 'package:google_sign_in/google_sign_in.dart';
 import '../../../core/utils/validators.dart';
 
 part 'welcome_state.dart';
@@ -56,6 +56,73 @@ class WelcomeCubit extends Cubit<WelcomeState> {
       emit(WelcomeErrorState(message));
     } catch (_) {
       emit(WelcomeErrorState('Something went wrong, check your connection.'));
+    }
+  }
+
+  Future<void> signInWithGoogle() async {
+    emit(WelcomeLoadingState());
+
+    try {
+      final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
+
+      if (googleUser == null) {
+        emit(WelcomeInitial());
+        return;
+      }
+
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
+
+      final OAuthCredential credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      final UserCredential userCredential =
+          await FirebaseAuth.instance.signInWithCredential(credential);
+
+      final uid = userCredential.user!.uid;
+      final firestore = FirebaseFirestore.instance;
+
+      final doctorDoc = await firestore.collection('doctors').doc(uid).get();
+      if (doctorDoc.exists) {
+        emit(WelcomeLoginSuccessState(true));
+        return;
+      }
+
+      final patientDoc = await firestore.collection('patients').doc(uid).get();
+      if (patientDoc.exists) {
+        emit(WelcomeLoginSuccessState(false));
+        return;
+      }
+
+      final user = userCredential.user;
+      if (user != null) {
+        try {
+          await user.delete();
+        } catch (_) {
+          await FirebaseAuth.instance.signOut();
+        }
+      }
+
+      await GoogleSignIn().signOut();
+      emit(
+        WelcomeErrorState(
+          'No account found for this Google email. Please create an account first.',
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      emit(
+        WelcomeErrorState(
+          e.message ?? 'Google sign-in failed, please try again.',
+        ),
+      );
+    } catch (_) {
+      emit(
+        WelcomeErrorState(
+          'Something went wrong with Google sign-in, check your connection.',
+        ),
+      );
     }
   }
 
