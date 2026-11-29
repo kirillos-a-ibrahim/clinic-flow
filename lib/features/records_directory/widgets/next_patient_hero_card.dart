@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
 
 class NextPatientHeroCard extends StatelessWidget {
   final String patientName;
   final String patientAge;
   final String appointmentReason;
   final String appointmentTime;
-  final String avatarPath;
+  final String? avatarPath;
   final VoidCallback? onRecordTap;
   final VoidCallback? onCallNextTap;
 
@@ -18,13 +19,20 @@ class NextPatientHeroCard extends StatelessWidget {
     required this.patientAge,
     required this.appointmentReason,
     required this.appointmentTime,
-    required this.avatarPath,
+    this.avatarPath,
     this.onRecordTap,
     this.onCallNextTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final parts = patientName.trim().split(RegExp(r'\s+'));
+    final initials = parts.isEmpty || parts.first.isEmpty
+        ? '?'
+        : parts.length == 1
+            ? parts.first[0].toUpperCase()
+            : (parts.first[0] + parts.last[0]).toUpperCase();
+
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(20.w),
@@ -72,8 +80,7 @@ class NextPatientHeroCard extends StatelessWidget {
                     SizedBox(width: 6.w),
                     Text(
                       'NEXT IN LINE',
-                      style: TextStyle(
-                        fontSize: 11.sp,
+                      style: AppTextStyles.caption.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppColors.primaryDark,
                       ),
@@ -83,8 +90,7 @@ class NextPatientHeroCard extends StatelessWidget {
               ),
               Text(
                 appointmentTime,
-                style: TextStyle(
-                  fontSize: 16.sp,
+                style: AppTextStyles.titleLarge.copyWith(
                   fontWeight: FontWeight.bold,
                   color: AppColors.primaryMedium,
                 ),
@@ -96,12 +102,26 @@ class NextPatientHeroCard extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(16.r),
-                child: Image.asset(
-                  avatarPath,
-                  width: 58.w,
-                  height: 58.h,
-                  fit: BoxFit.cover,
-                ),
+                child: avatarPath != null && avatarPath!.isNotEmpty
+                    ? Image.asset(
+                        avatarPath!,
+                        width: 58.w,
+                        height: 58.h,
+                        fit: BoxFit.cover,
+                      )
+                    : Container(
+                        width: 58.w,
+                        height: 58.h,
+                        color: AppColors.roleSwitcherBg,
+                        alignment: Alignment.center,
+                        child: Text(
+                          initials,
+                          style: AppTextStyles.titleLarge.copyWith(
+                            color: AppColors.primaryMedium,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
               ),
               SizedBox(width: 14.w),
               Expanded(
@@ -112,10 +132,8 @@ class NextPatientHeroCard extends StatelessWidget {
                       patientName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 18.sp,
+                      style: AppTextStyles.headlineSmall.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
                       ),
                     ),
                     SizedBox(height: 4.h),
@@ -123,11 +141,7 @@ class NextPatientHeroCard extends StatelessWidget {
                       '$patientAge • $appointmentReason',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w400,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: AppTextStyles.bodySmall,
                     ),
                   ],
                 ),
@@ -155,8 +169,7 @@ class NextPatientHeroCard extends StatelessWidget {
                       SizedBox(width: 4.w),
                       Text(
                         'Record',
-                        style: TextStyle(
-                          fontSize: 11.sp,
+                        style: AppTextStyles.caption.copyWith(
                           fontWeight: FontWeight.w600,
                           color: AppColors.primaryMedium,
                         ),
@@ -188,12 +201,14 @@ class NextPatientHeroCard extends StatelessWidget {
                   color: AppColors.surfaceWhite,
                 ),
                 SizedBox(width: 8.w),
-                Text(
-                  'CALL NEXT: $patientName',
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.surfaceWhite,
+                Flexible(
+                  child: Text(
+                    'CALL NEXT: $patientName',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.buttonText.copyWith(
+                      fontSize: 16.sp,
+                    ),
                   ),
                 ),
               ],
