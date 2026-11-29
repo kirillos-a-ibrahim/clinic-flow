@@ -12,24 +12,15 @@ class RegisterCubit extends Cubit<RegisterState> {
     'A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-',
   ];
 
-  bool isPatient = true;
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   final TextEditingController fullNameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController dateOfBirthController = TextEditingController();
   final TextEditingController phoneNumberController = TextEditingController();
-  final TextEditingController specialtyController = TextEditingController();
-  final TextEditingController experienceController = TextEditingController();
   bool isPhoneVerified = false;
   bool isPasswordObscured = true;
   String? selectedBloodGroup;
-
-  void changeRole(bool patientSelected) {
-    isPatient = patientSelected;
-    formKey.currentState?.reset();
-    emit(RegisterRoleChangedState(isPatient));
-  }
 
   void togglePasswordVisibility() {
     isPasswordObscured = !isPasswordObscured;
@@ -77,30 +68,18 @@ class RegisterCubit extends Cubit<RegisterState> {
       final uid = credential.user!.uid;
       final firestore = FirebaseFirestore.instance;
 
-      if (isPatient) {
-        await firestore.collection('patients').doc(uid).set({
-          'uid': uid,
-          'role': 'patient',
-          'fullName': fullNameController.text.trim(),
-          'email': emailController.text.trim(),
-          'dateOfBirth': dateOfBirthController.text.trim(),
-          'phoneNumber': phoneNumberController.text.trim(),
-          'bloodGroup': selectedBloodGroup ?? '',
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-      } else {
-        await firestore.collection('doctors').doc(uid).set({
-          'uid': uid,
-          'role': 'doctor',
-          'fullName': fullNameController.text.trim(),
-          'email': emailController.text.trim(),
-          'specialty': specialtyController.text.trim(),
-          'experience': experienceController.text.trim(),
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-      }
+      await firestore.collection('patients').doc(uid).set({
+        'uid': uid,
+        'role': 'patient',
+        'fullName': fullNameController.text.trim(),
+        'email': emailController.text.trim(),
+        'dateOfBirth': dateOfBirthController.text.trim(),
+        'phoneNumber': phoneNumberController.text.trim(),
+        'bloodGroup': selectedBloodGroup ?? '',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
 
-      emit(RegisterSuccessState(isPatient));
+      emit(RegisterSuccessState(true));
     } on FirebaseAuthException catch (e) {
       String message = 'Registration failed. Please try again.';
       if (e.code == 'email-already-in-use') {
@@ -123,8 +102,6 @@ class RegisterCubit extends Cubit<RegisterState> {
     passwordController.dispose();
     dateOfBirthController.dispose();
     phoneNumberController.dispose();
-    specialtyController.dispose();
-    experienceController.dispose();
     return super.close();
   }
 }
