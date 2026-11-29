@@ -17,7 +17,7 @@ class LoginFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Email or Phone Number',
+          'Email',
           style: AppTextStyles.bodyMedium.copyWith(
             color: AppColors.textSecondary,
             fontWeight: FontWeight.w500,
@@ -26,11 +26,11 @@ class LoginFields extends StatelessWidget {
         SizedBox(height: 8.h),
         TextFormField(
           controller: cubit.emailController,
-          keyboardType: TextInputType.text,
-          validator: AppValidators.validateEmailOrPhone,
-          onChanged: cubit.validateEmailOrPhoneInput,
+          keyboardType: TextInputType.emailAddress,
+          validator: AppValidators.validateEmail,
+          onChanged: cubit.validateEmailInput,
           decoration: InputDecoration(
-            hintText: 'ahmed@gmail.com or 01xxxxxxxxx',
+            hintText: 'ahmed@gmail.com',
             hintStyle: AppTextStyles.bodyLarge.copyWith(
               color: AppColors.textMuted,
             ),
