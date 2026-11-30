@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/validators.dart';
 import '../cubit/welcome_cubit.dart';
+import '../../../core/routing/app_routes.dart';
 
 class LoginFields extends StatelessWidget {
   final WelcomeCubit cubit;
@@ -100,7 +101,8 @@ class LoginFields extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TextButton(
             style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            onPressed: () {},
+            onPressed: () =>
+                Navigator.pushNamed(context, AppRoutes.forgotPassword),
             child: Text(
               'Forgot Password?',
               style: AppTextStyles.bodyMedium.copyWith(

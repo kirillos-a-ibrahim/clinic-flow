@@ -1,8 +1,11 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../core/services/app_firebase.dart';
+import '../../../core/constants/firebase_collections.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+
 import '../../../core/utils/validators.dart';
 
 part 'welcome_state.dart';
@@ -32,14 +35,14 @@ class WelcomeCubit extends Cubit<WelcomeState> {
     emit(WelcomeLoadingState());
 
     try {
-      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
+      final credential = await AppFirebase.auth.signInWithEmailAndPassword(
         email: emailController.text.trim(),
         password: passwordController.text,
       );
 
       final uid = credential.user!.uid;
-      final doctorDoc = await FirebaseFirestore.instance
-          .collection('doctors')
+      final doctorDoc = await AppFirebase.firestore
+          .collection(FirebaseCollections.doctors)
           .doc(uid)
           .get();
 
@@ -78,19 +81,25 @@ class WelcomeCubit extends Cubit<WelcomeState> {
         idToken: googleAuth.idToken,
       );
 
-      final UserCredential userCredential =
-          await FirebaseAuth.instance.signInWithCredential(credential);
+      final UserCredential userCredential = await AppFirebase.auth
+          .signInWithCredential(credential);
 
       final uid = userCredential.user!.uid;
-      final firestore = FirebaseFirestore.instance;
+      final firestore = AppFirebase.firestore;
 
-      final doctorDoc = await firestore.collection('doctors').doc(uid).get();
+      final doctorDoc = await firestore
+          .collection(FirebaseCollections.doctors)
+          .doc(uid)
+          .get();
       if (doctorDoc.exists) {
         emit(WelcomeLoginSuccessState(true));
         return;
       }
 
-      final patientDoc = await firestore.collection('patients').doc(uid).get();
+      final patientDoc = await firestore
+          .collection(FirebaseCollections.patients)
+          .doc(uid)
+          .get();
       if (patientDoc.exists) {
         emit(WelcomeLoginSuccessState(false));
         return;
@@ -101,7 +110,7 @@ class WelcomeCubit extends Cubit<WelcomeState> {
         try {
           await user.delete();
         } catch (_) {
-          await FirebaseAuth.instance.signOut();
+          await AppFirebase.auth.signOut();
         }
       }
 

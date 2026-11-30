@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../controller/cubit/prescription_cubit.dart';
+import '../../records/data/models/patient.dart';
+import '../../records/widgets/patient_avatar.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_gradients.dart';
@@ -9,19 +11,23 @@ import '../../../core/theme/app_text_styles.dart';
 import '../controller/cubit/prescription_state.dart';
 
 class WritePrescriptionScreen extends StatelessWidget {
-  const WritePrescriptionScreen({super.key});
+  const WritePrescriptionScreen({super.key, required this.patient});
+
+  final Patient patient;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => PrescriptionCubit(),
-      child: const _WritePrescriptionView(),
+      child: _WritePrescriptionView(patient: patient),
     );
   }
 }
 
 class _WritePrescriptionView extends StatefulWidget {
-  const _WritePrescriptionView();
+  const _WritePrescriptionView({required this.patient});
+
+  final Patient patient;
 
   @override
   State<_WritePrescriptionView> createState() => _WritePrescriptionViewState();
@@ -56,21 +62,23 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
   }
 
   // إرسال الروشتة
-  void _sendPrescription() {
+  void _addToDraft() {
     // لو الخانة فاضية مفيش حاجة تتبعت
     if (_controller.text.trim().isEmpty) {
       return;
     }
 
     // الكيوبت هو اللي بيقسم السطور وبيضيفها للقائمة
-    context.read<PrescriptionCubit>().sendPrescription(_controller.text);
+    context.read<PrescriptionCubit>().addToDraft(_controller.text);
 
     _controller.clear();
 
     _focusNode.unfocus();
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Prescription sent to patient')),
+      const SnackBar(
+        content: Text('Added to this draft only. Nothing has been sent.'),
+      ),
     );
   }
 
@@ -113,7 +121,7 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
 
             Expanded(child: _buildPad()),
 
-            _buildSendButton(),
+            _buildDraftButton(),
 
             // إظهار الاقتراحات عند فتح الكيبورد
             if (_focusNode.hasFocus) _buildSuggestions(),
@@ -131,6 +139,7 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
       titleSpacing: 0,
 
       leading: IconButton(
+        tooltip: 'Back',
         onPressed: () {
           Navigator.pop(context);
         },
@@ -172,81 +181,43 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
   Widget _buildPatientInfo() {
     return Padding(
       padding: const EdgeInsets.all(16),
-
       child: Row(
         children: [
-          // الصورة بتاعت المريض وحالة الحساب بتاعه
-          Stack(
-            children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: AppColors.surfaceGrayBlue,
-                backgroundImage: AssetImage(AppAssets.patientAnnaSmith),
-              ),
-              Positioned(
-                bottom: 0,
-                right: 0,
-                child: Container(
-                  width: 11,
-                  height: 11,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryMedium,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.scaffoldBackground,
-                      width: 2,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-
+          PatientAvatar(patient: widget.patient, size: 44),
           const SizedBox(width: 12),
-
-          // اسم المريض وبياناته
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-
-            children: [
-              Row(
-                children: [
-                  Text('Anna Smith', style: AppTextStyles.titleLarge),
-
-                  const SizedBox(width: 6),
-
-                  Text('(32 yrs)', style: AppTextStyles.bodySmall),
-                ],
-              ),
-
-              const SizedBox(height: 2),
-
-              Row(
-                children: [
-                  const Icon(
-                    Icons.verified_user_outlined,
-                    size: 14,
-                    color: AppColors.primaryMedium,
-                  ),
-
-                  const SizedBox(width: 4),
-
-                  Text(
-                    'Active Record • No allergies',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.primaryMedium,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        widget.patient.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.titleLarge,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 6),
+                    Text(
+                      '(${widget.patient.age} yrs)',
+                      style: AppTextStyles.bodySmall,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Draft only - not delivered',
+                  style: AppTextStyles.bodySmall,
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  // مساحة كتابة الروشتة
   Widget _buildPad() {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 4, 16, 14),
@@ -320,8 +291,8 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            for (String item in state.sentItems)
-                              _buildSentItem(item),
+                            for (String item in state.draftItems)
+                              _buildDraftItem(item),
                           ],
                         );
                       },
@@ -388,7 +359,7 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
   }
 
   // شكل الدوا بعد إرساله
-  Widget _buildSentItem(String text) {
+  Widget _buildDraftItem(String text) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
 
@@ -418,12 +389,12 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
   }
 
   // الارسال
-  Widget _buildSendButton() {
+  Widget _buildDraftButton() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
 
       child: GestureDetector(
-        onTap: _sendPrescription,
+        onTap: _addToDraft,
 
         child: Container(
           height: 52,
@@ -445,10 +416,7 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
 
               const SizedBox(width: 10),
 
-              Text(
-                'Send Prescription to Patient',
-                style: AppTextStyles.buttonText,
-              ),
+              Text('Add to Draft', style: AppTextStyles.buttonText),
             ],
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/utils/validators.dart';
 import '../../data/auth_repository.dart';
 import 'forgot_password_state.dart';
@@ -22,10 +23,13 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
     emit(const ForgotPasswordLoading());
     try {
       await _repository.sendResetCode(email);
+      if (isClosed) return;
       emit(ForgotPasswordSuccess(email));
     } on AuthException catch (e) {
+      if (isClosed) return;
       emit(ForgotPasswordFailure(e.message));
     } catch (_) {
+      if (isClosed) return;
       emit(const ForgotPasswordFailure('Something went wrong, try again'));
     }
   }

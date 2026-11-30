@@ -1,5 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import '../../../core/services/app_firebase.dart';
+import '../../../core/constants/firebase_collections.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/routing/app_routes.dart';
@@ -14,15 +15,15 @@ class SplashCubit extends Cubit<SplashState> {
   void _startSplashTimer() async {
     await Future.delayed(const Duration(seconds: 3));
 
-    final user = FirebaseAuth.instance.currentUser;
+    final user = AppFirebase.auth.currentUser;
     if (user == null) {
       emit(SplashNavigateState(AppRoutes.welcome));
       return;
     }
 
     try {
-      final doctorDoc = await FirebaseFirestore.instance
-          .collection('doctors')
+      final doctorDoc = await AppFirebase.firestore
+          .collection(FirebaseCollections.doctors)
           .doc(user.uid)
           .get();
 

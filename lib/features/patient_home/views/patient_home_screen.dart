@@ -1,3 +1,5 @@
+import '../../../core/routing/patient_navigation.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -50,7 +52,11 @@ class PatientHomeScreen extends StatelessWidget {
             ),
             bottomNavigationBar: PatientNavBar(
               currentIndex: cubit.currentIndex,
-              onTap: cubit.changeNavIndex,
+              onTap: (index) => PatientNavigation.selectTab(
+                context,
+                index,
+                cubit.currentIndex,
+              ),
             ),
           );
         },

@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_assets.dart';
+import '../../records/data/models/patient.dart';
 import 'records_directory_state.dart';
 
 class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
@@ -124,6 +125,14 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
         currentNextPatient: _currentHeroPatient,
         queuePatients: List.from(_queuePatients),
       ),
+    );
+  }
+
+  Patient patientForName(String name, {bool? isActiveConsultation}) {
+    final data = _allPatients.firstWhere((patient) => patient['name'] == name);
+    return Patient.fromDirectory(
+      data,
+      isActiveConsultation: isActiveConsultation,
     );
   }
 

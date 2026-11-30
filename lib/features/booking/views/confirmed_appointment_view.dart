@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../core/constants/app_assets.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/routing/patient_navigation.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../patient_home/widgets/patient_nav_bar.dart';
@@ -23,33 +25,13 @@ class ConfirmedAppointmentView extends StatelessWidget {
     this.clinicAddress = 'ClinicFlow Central Tower, Level 4',
   });
 
-
   void _openNotifications(BuildContext context) {
     Navigator.pushNamed(context, AppRoutes.patientNotifications);
   }
 
   void _onNavTap(BuildContext context, int index) {
-    switch (index) {
-      case 0:
-        Navigator.pushReplacementNamed(context, AppRoutes.patientHome);
-        break;
-      case 1:
-        break;
-      case 2:
-        _comingSoon(context, 'Records');
-        break;
-      case 3:
-        Navigator.pushReplacementNamed(context, AppRoutes.patientProfile);
-        break;
-    }
+    PatientNavigation.selectTab(context, index, 1, resetStack: true);
   }
-
-  void _comingSoon(BuildContext context, String name) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$name screen is not connected yet')),
-    );
-  }
-
 
   void _reschedule(BuildContext context) {
     Navigator.pop(context);
@@ -68,24 +50,27 @@ class ConfirmedAppointmentView extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text('Keep it',
-                style: AppTextStyles.titleMedium
-                    .copyWith(color: AppColors.textSecondary)),
+            child: Text(
+              'Keep it',
+              style: AppTextStyles.titleMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(dialogContext);
               Navigator.popUntil(context, (route) => route.isFirst);
             },
-            child: Text('Yes, cancel',
-                style: AppTextStyles.titleMedium
-                    .copyWith(color: AppColors.error)),
+            child: Text(
+              'Yes, cancel',
+              style: AppTextStyles.titleMedium.copyWith(color: AppColors.error),
+            ),
           ),
         ],
       ),
     );
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -117,8 +102,9 @@ class ConfirmedAppointmentView extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               'My Appointment',
-                              style: AppTextStyles.headlineMedium
-                                  .copyWith(fontSize: 30.sp),
+                              style: AppTextStyles.headlineMedium.copyWith(
+                                fontSize: 30.sp,
+                              ),
                             ),
                           ],
                         ),
@@ -166,17 +152,17 @@ class ConfirmedAppointmentView extends StatelessWidget {
                 const SizedBox(height: 4),
                 TextButton(
                   onPressed: () => _cancelBooking(context),
-                  child: Text('Cancel Booking',
-                      style: AppTextStyles.titleLarge.copyWith(
-                          fontWeight: FontWeight.w500)),
+                  child: Text(
+                    'Cancel Booking',
+                    style: AppTextStyles.titleLarge.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-          PatientNavBar(
-            currentIndex: 1,
-            onTap: (i) => _onNavTap(context, i),
-          ),
+          PatientNavBar(currentIndex: 1, onTap: (i) => _onNavTap(context, i)),
         ],
       ),
     );
@@ -226,8 +212,11 @@ class ConfirmedAppointmentView extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                const Icon(Icons.notifications_none,
-                    size: 28, color: AppColors.textPrimary),
+                const Icon(
+                  Icons.notifications_none,
+                  size: 28,
+                  color: AppColors.textPrimary,
+                ),
                 Positioned(
                   top: 0,
                   right: 2,
@@ -291,8 +280,9 @@ class _ConfirmedBadge extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             'Confirmed',
-            style: AppTextStyles.titleMedium
-                .copyWith(color: AppColors.primaryMedium),
+            style: AppTextStyles.titleMedium.copyWith(
+              color: AppColors.primaryMedium,
+            ),
           ),
         ],
       ),

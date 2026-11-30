@@ -8,19 +8,22 @@ import '../../../core/theme/app_text_styles.dart';
 import '../controller/cubit/verify_code_cubit.dart';
 import '../controller/cubit/verify_code_state.dart';
 import '../data/auth_repository.dart';
-import '../widgets/otp_input.dart';
+import '../widgets/auth_text_field.dart';
 import '../widgets/primary_button.dart';
 
 class VerifyCodeScreen extends StatelessWidget {
-  const VerifyCodeScreen({super.key, required this.email});
+  const VerifyCodeScreen({super.key, required this.email, this.repository});
 
   final String email;
+  final AuthRepository? repository;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          VerifyCodeCubit(repository: FakeAuthRepository(), email: email),
+      create: (_) => VerifyCodeCubit(
+        repository: repository ?? FirebaseAuthRepository(),
+        email: email,
+      ),
       child: _VerifyCodeView(email: email),
     );
   }
@@ -28,7 +31,6 @@ class VerifyCodeScreen extends StatelessWidget {
 
 class _VerifyCodeView extends StatefulWidget {
   const _VerifyCodeView({required this.email});
-
   final String email;
 
   @override
@@ -37,24 +39,15 @@ class _VerifyCodeView extends StatefulWidget {
 
 class _VerifyCodeViewState extends State<_VerifyCodeView> {
   final _codeController = TextEditingController();
-  final _focusNode = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focusNode.requestFocus();
-    });
-  }
 
   @override
   void dispose() {
     _codeController.dispose();
-    _focusNode.dispose();
     super.dispose();
   }
 
   void _verify() {
+    FocusScope.of(context).unfocus();
     context.read<VerifyCodeCubit>().verify(_codeController.text);
   }
 
@@ -68,13 +61,11 @@ class _VerifyCodeViewState extends State<_VerifyCodeView> {
     return BlocListener<VerifyCodeCubit, VerifyCodeState>(
       listenWhen: (prev, curr) =>
           prev.status != curr.status && curr.status == VerifyStatus.success,
-      listener: (context, state) {
-        Navigator.pushNamed(
-          context,
-          AppRoutes.resetPassword,
-          arguments: state.resetToken!,
-        );
-      },
+      listener: (context, state) => Navigator.pushNamed(
+        context,
+        AppRoutes.resetPassword,
+        arguments: state.resetToken!,
+      ),
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBackground,
         body: SafeArea(
@@ -83,70 +74,69 @@ class _VerifyCodeViewState extends State<_VerifyCodeView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 64),
+                const SizedBox(height: 16),
+                IconButton(
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.maybePop(context),
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                ),
+                const SizedBox(height: 28),
                 Text(
                   'Check your email',
                   style: AppTextStyles.headlineMedium.copyWith(fontSize: 28.sp),
                 ),
                 const SizedBox(height: 12),
-                Text.rich(
-                  TextSpan(
-                    style: AppTextStyles.bodyLarge,
-                    children: [
-                      const TextSpan(text: 'We sent a reset link to '),
-                      TextSpan(
-                        text: _maskEmail(widget.email),
-                        style: AppTextStyles.bodyLarge.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const TextSpan(
-                        text:
-                            ' enter ${VerifyCodeCubit.codeLength} digit code that mentioned in the email',
-                      ),
-                    ],
-                  ),
+                Text(
+                  'If an account exists for ${widget.email}, a password reset link has been sent. Paste the link below '
+                  'before opening it in your browser. If you already changed '
+                  'your password there, return to login.',
+                  style: AppTextStyles.bodyLarge,
                 ),
                 const SizedBox(height: 32),
                 BlocBuilder<VerifyCodeCubit, VerifyCodeState>(
-                  builder: (context, state) {
-                    final hasError =
-                        state.status == VerifyStatus.failure &&
-                        state.errorMessage != null;
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        OtpInput(
-                          controller: _codeController,
-                          focusNode: _focusNode,
-                          length: VerifyCodeCubit.codeLength,
-                          hasError: hasError,
-                          onChanged: (_) =>
-                              context.read<VerifyCodeCubit>().clearError(),
-                        ),
-                        if (hasError) ...[
-                          const SizedBox(height: 12),
-                          Text(
-                            state.errorMessage!,
-                            style: AppTextStyles.bodySmall.copyWith(
-                              fontSize: 12.sp,
-                              color: AppColors.error,
-                            ),
+                  builder: (context, state) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AuthTextField(
+                        controller: _codeController,
+                        hint: 'Password reset link or action code',
+                        keyboardType: TextInputType.url,
+                        textInputAction: TextInputAction.done,
+                        errorText: state.status == VerifyStatus.failure
+                            ? state.errorMessage
+                            : null,
+                        onChanged: (_) =>
+                            context.read<VerifyCodeCubit>().clearError(),
+                        onSubmitted: (_) => _verify(),
+                      ),
+                      const SizedBox(height: 24),
+                      PrimaryButton(
+                        label: 'Verify Reset Link',
+                        isLoading:
+                            state.status == VerifyStatus.loading ||
+                            state.isResending,
+                        onPressed: _verify,
+                      ),
+                      const SizedBox(height: 20),
+                      Center(
+                        child: TextButton(
+                          onPressed:
+                              state.resendSeconds == 0 &&
+                                  !state.isResending &&
+                                  state.status != VerifyStatus.loading
+                              ? _resend
+                              : null,
+                          child: Text(
+                            state.isResending
+                                ? 'Sending...'
+                                : state.resendSeconds > 0
+                                ? 'Resend email in 00:${state.resendSeconds.toString().padLeft(2, '0')}'
+                                : 'Resend email',
                           ),
-                        ],
-                        const SizedBox(height: 24),
-                        PrimaryButton(
-                          label: 'Verify Code',
-                          isLoading: state.status == VerifyStatus.loading,
-                          onPressed: _verify,
                         ),
-                        const SizedBox(height: 20),
-                        _ResendRow(state: state, onResend: _resend),
-                      ],
-                    );
-                  },
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -155,59 +145,4 @@ class _VerifyCodeViewState extends State<_VerifyCodeView> {
       ),
     );
   }
-}
-
-class _ResendRow extends StatelessWidget {
-  const _ResendRow({required this.state, required this.onResend});
-
-  final VerifyCodeState state;
-  final VoidCallback onResend;
-
-  String _format(int seconds) => '00:${seconds.toString().padLeft(2, '0')}';
-
-  @override
-  Widget build(BuildContext context) {
-    final canResend = state.resendSeconds == 0 && !state.isResending;
-    final base = AppTextStyles.bodyMedium.copyWith(
-      fontSize: 13.sp,
-      color: AppColors.textSecondary,
-    );
-
-    final actionLabel = canResend
-        ? 'Resend'
-        : (state.isResending
-              ? 'Sending...'
-              : 'Resend in ${_format(state.resendSeconds)}');
-
-    return Center(
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        children: [
-          Text("Didn't receive the code? ", style: base),
-          GestureDetector(
-            onTap: canResend ? onResend : null,
-            child: Text(
-              actionLabel,
-              style: base.copyWith(
-                color: canResend
-                    ? AppColors.primaryMedium
-                    : AppColors.textSecondary,
-                fontWeight: canResend ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-String _maskEmail(String email) {
-  final at = email.indexOf('@');
-  if (at < 0) return email;
-  final local = email.substring(0, at);
-  final domain = email.substring(at + 1);
-  final dot = domain.lastIndexOf('.');
-  if (dot <= 6) return email;
-  return '$local@${domain.substring(0, 6)}...${domain.substring(dot + 1)}';
 }

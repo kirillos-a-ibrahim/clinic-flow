@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'verify_code_state.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../data/auth_repository.dart';
@@ -10,7 +12,6 @@ class VerifyCodeCubit extends Cubit<VerifyCodeState> {
     _startCooldown();
   }
 
-  static const int codeLength = 4;
   static const int resendCooldown = 30;
 
   final AuthRepository _repository;
@@ -28,13 +29,13 @@ class VerifyCodeCubit extends Cubit<VerifyCodeState> {
   }
 
   Future<void> verify(String code) async {
-    if (state.status == VerifyStatus.loading) return;
+    if (state.status == VerifyStatus.loading || state.isResending) return;
 
-    if (code.length != codeLength) {
+    if (code.trim().isEmpty) {
       emit(
         state.copyWith(
           status: VerifyStatus.failure,
-          errorMessage: 'Please enter the $codeLength-digit code',
+          errorMessage: 'Paste the password reset link from your email',
         ),
       );
       return;
@@ -62,7 +63,11 @@ class VerifyCodeCubit extends Cubit<VerifyCodeState> {
   }
 
   Future<void> resend() async {
-    if (state.resendSeconds > 0 || state.isResending) return;
+    if (state.resendSeconds > 0 ||
+        state.isResending ||
+        state.status == VerifyStatus.loading) {
+      return;
+    }
 
     emit(
       state.copyWith(

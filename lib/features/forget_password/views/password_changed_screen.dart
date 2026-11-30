@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../widgets/primary_button.dart';
 
@@ -22,9 +23,7 @@ class PasswordChangedScreen extends StatelessWidget {
               SizedBox(height: 24.h),
               Text(
                 'successful',
-                style: AppTextStyles.headlineSmall.copyWith(
-                  fontSize: 20.sp,
-                ),
+                style: AppTextStyles.headlineSmall.copyWith(fontSize: 20.sp),
               ),
               SizedBox(height: 12.h),
               Text(
@@ -35,8 +34,8 @@ class PasswordChangedScreen extends StatelessWidget {
               SizedBox(height: 32.h),
               PrimaryButton(
                 label: 'Continue to Login',
-                onPressed: () =>
-                    Navigator.of(context).popUntil((route) => route.isFirst),
+                onPressed: () => Navigator.of(context)
+                    .pushNamedAndRemoveUntil(AppRoutes.welcome, (_) => false),
               ),
             ],
           ),

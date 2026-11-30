@@ -1,3 +1,6 @@
+import '../../../core/services/app_firebase.dart';
+import '../../../core/constants/firebase_collections.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +12,14 @@ class RegisterCubit extends Cubit<RegisterState> {
   RegisterCubit() : super(RegisterInitial());
 
   static const List<String> bloodGroups = [
-    'A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-',
+    'A+',
+    'A-',
+    'B+',
+    'B-',
+    'O+',
+    'O-',
+    'AB+',
+    'AB-',
   ];
 
   bool isPatient = true;
@@ -68,17 +78,16 @@ class RegisterCubit extends Cubit<RegisterState> {
     emit(RegisterLoadingState());
 
     try {
-      final credential =
-          await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      final credential = await AppFirebase.auth.createUserWithEmailAndPassword(
         email: emailController.text.trim(),
         password: passwordController.text,
       );
 
       final uid = credential.user!.uid;
-      final firestore = FirebaseFirestore.instance;
+      final firestore = AppFirebase.firestore;
 
       if (isPatient) {
-        await firestore.collection('patients').doc(uid).set({
+        await firestore.collection(FirebaseCollections.patients).doc(uid).set({
           'uid': uid,
           'role': 'patient',
           'fullName': fullNameController.text.trim(),
@@ -89,7 +98,7 @@ class RegisterCubit extends Cubit<RegisterState> {
           'createdAt': FieldValue.serverTimestamp(),
         });
       } else {
-        await firestore.collection('doctors').doc(uid).set({
+        await firestore.collection(FirebaseCollections.doctors).doc(uid).set({
           'uid': uid,
           'role': 'doctor',
           'fullName': fullNameController.text.trim(),

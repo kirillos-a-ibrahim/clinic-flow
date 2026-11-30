@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/constants/app_assets.dart';
+import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../cubit/records_directory_cubit.dart';
 import '../cubit/records_directory_state.dart';
@@ -74,8 +75,25 @@ class _DoctorQueueBody extends StatelessWidget {
                         appointmentTime: nextPatient['time'],
                         avatarPath: nextPatient['avatar'],
                         onCallNextTap: () {
-                          context.read<RecordsDirectoryCubit>().callNextPatient();
+                          final cubit = context.read<RecordsDirectoryCubit>();
+                          final patient = cubit.patientForName(
+                            nextPatient['name'] as String,
+                            isActiveConsultation: true,
+                          );
+                          cubit.callNextPatient();
+                          Navigator.pushNamed(
+                            context,
+                            AppRoutes.activeConsultation,
+                            arguments: patient,
+                          );
                         },
+                        onRecordTap: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.activeConsultation,
+                          arguments: context
+                              .read<RecordsDirectoryCubit>()
+                              .patientForName(nextPatient['name'] as String),
+                        ),
                       );
                     } else {
                       return Container(
@@ -84,9 +102,7 @@ class _DoctorQueueBody extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: AppColors.surfaceWhite,
                           borderRadius: BorderRadius.circular(16.r),
-                          border: Border.all(
-                            color: AppColors.surfaceGrayBlue,
-                          ),
+                          border: Border.all(color: AppColors.surfaceGrayBlue),
                         ),
                         child: Center(
                           child: Column(
@@ -193,6 +209,13 @@ class _DoctorQueueBody extends StatelessWidget {
                       itemBuilder: (context, index) {
                         final patient = queueList[index];
                         return QueuePatientTile(
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            AppRoutes.activeConsultation,
+                            arguments: context
+                                .read<RecordsDirectoryCubit>()
+                                .patientForName(patient['name'] as String),
+                          ),
                           patientName: patient['name'],
                           appointmentTime: patient['time'],
                           isNextInLine: patient['isNext'] ?? false,

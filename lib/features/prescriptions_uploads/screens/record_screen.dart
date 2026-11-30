@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:file_picker/file_picker.dart';
 
 import '../../../core/constants/app_assets.dart';
-import '../../../core/routing/app_routes.dart';
+import '../../../core/routing/patient_navigation.dart';
+import '../data/lab_file_validator.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../patient_home/widgets/patient_nav_bar.dart';
@@ -16,55 +18,46 @@ class RecordsScreen extends StatelessWidget {
   // اختيار ملف من الموبايل وإضافته للقائمة
   // جزء معمول بال AI عشان استخدام الباكدج
   Future<void> _uploadLab(BuildContext context) async {
-    PlatformFile? file = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
-    );
-
-    // لو اليوزر لغى الاختيار
-    if (file == null) {
-      return;
+    final cubit = context.read<RecordsCubit>();
+    if (cubit.state.isSelectingFile) return;
+    cubit.setSelectingFile(true);
+    void showMessage(String message) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
 
-    String fileName = file.name;
-
-    context.read<RecordsCubit>().uploadRecord(
-      RecordItem(
-        title: fileName,
-        date: _todayDate(),
-        isPrescription: false,
-        isNew: true,
-      ),
-    );
-
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Lab file uploaded')));
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: LabFileValidator.allowedExtensions,
+      );
+      if (file == null) return;
+      LabFileValidator.validateMetadata(file.name, await file.length());
+      // Inspect only the signature. Do not load an unbounded file into memory.
+      final header = await file
+          .readAsByteStream()
+          .expand((chunk) => chunk)
+          .take(8)
+          .toList();
+      LabFileValidator.validateHeader(file.name, header);
+      showMessage(
+        'File is valid. Uploads are currently unavailable; nothing was uploaded.',
+      );
+    } on FormatException catch (error) {
+      showMessage(error.message);
+    } on PlatformException {
+      showMessage(
+        'Unable to select the file. Check file access and try again.',
+      );
+    } catch (_) {
+      showMessage('Unable to read this file. Please choose another file.');
+    } finally {
+      if (!cubit.isClosed) cubit.setSelectingFile(false);
+    }
   }
 
-  //
-  String _todayDate() {
-    List<String> months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-
-    DateTime now = DateTime.now();
-    String day = now.day.toString().padLeft(2, '0');
-    // التاريخ بتاع كل ملف جديد هيتضاف
-    return '${months[now.month - 1]} $day, ${now.year}';
-  }
-
-  // عدد الروشتات
   int _prescriptionsCount(List<RecordItem> records) {
     int count = 0;
     for (RecordItem item in records) {
@@ -109,6 +102,16 @@ class RecordsScreen extends StatelessWidget {
                     children: [
                       apbar(),
                       categoriesTitle(),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: Text(
+                          'Uploads are currently unavailable. You can check a PDF, JPEG, or PNG file up to 5 MB.',
+                          style: AppTextStyles.bodySmall,
+                        ),
+                      ),
                       categories(state, context),
                       const SizedBox(height: 12),
                       Expanded(
@@ -128,29 +131,15 @@ class RecordsScreen extends StatelessWidget {
 
             floatingActionButton: Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: uploadButton(context),
+              child: BlocBuilder<RecordsCubit, RecordsState>(
+                builder: (context, state) =>
+                    uploadButton(context, state.isSelectingFile),
+              ),
             ),
 
             bottomNavigationBar: PatientNavBar(
               currentIndex: 2,
-              onTap: (index) {
-                if (index == 0) {
-                  Navigator.pushReplacementNamed(
-                    context,
-                    AppRoutes.patientHome,
-                  );
-                } else if (index == 1) {
-                  Navigator.pushReplacementNamed(
-                    context,
-                    AppRoutes.selectAppointment,
-                  );
-                } else if (index == 3) {
-                  Navigator.pushReplacementNamed(
-                    context,
-                    AppRoutes.patientProfile,
-                  );
-                }
-              },
+              onTap: (index) => PatientNavigation.selectTab(context, index, 2),
             ),
           );
         },
@@ -426,7 +415,11 @@ class RecordsScreen extends StatelessWidget {
           GestureDetector(
             onTap: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Downloading ${item.title}')),
+                const SnackBar(
+                  content: Text(
+                    'No downloadable file is attached to this record.',
+                  ),
+                ),
               );
             },
 
@@ -452,11 +445,9 @@ class RecordsScreen extends StatelessWidget {
   }
 
   // UpLoad زرار ال
-  Widget uploadButton(BuildContext context) {
+  Widget uploadButton(BuildContext context, bool selecting) {
     return FloatingActionButton.extended(
-      onPressed: () {
-        _uploadLab(context);
-      },
+      onPressed: selecting ? null : () => _uploadLab(context),
 
       backgroundColor: AppColors.primaryMedium,
       elevation: 4,
@@ -465,7 +456,10 @@ class RecordsScreen extends StatelessWidget {
 
       icon: const Icon(Icons.add_circle_outline, color: AppColors.surfaceWhite),
 
-      label: Text('Upload Lab', style: AppTextStyles.buttonText),
+      label: Text(
+        selecting ? 'Checking file...' : 'Check Lab File',
+        style: AppTextStyles.buttonText,
+      ),
     );
   }
 }

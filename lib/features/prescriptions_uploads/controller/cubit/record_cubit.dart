@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import 'record_state.dart';
 
 class RecordsCubit extends Cubit<RecordsState> {
@@ -40,9 +41,7 @@ class RecordsCubit extends Cubit<RecordsState> {
     emit(state.copyWith(selectedCategory: index));
   }
 
-  void uploadRecord(RecordItem item) {
-    List<RecordItem> newRecords = [item, ...state.records];
-
-    emit(state.copyWith(records: newRecords, selectedCategory: 0));
+  void setSelectingFile(bool selecting) {
+    emit(state.copyWith(isSelectingFile: selecting));
   }
 }

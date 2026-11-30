@@ -15,13 +15,23 @@ class RecordItem {
 class RecordsState {
   final int selectedCategory;
   final List<RecordItem> records;
+  final bool isSelectingFile;
 
-  RecordsState({required this.selectedCategory, required this.records});
+  RecordsState({
+    required this.selectedCategory,
+    required this.records,
+    this.isSelectingFile = false,
+  });
 
-  RecordsState copyWith({int? selectedCategory, List<RecordItem>? records}) {
+  RecordsState copyWith({
+    int? selectedCategory,
+    List<RecordItem>? records,
+    bool? isSelectingFile,
+  }) {
     return RecordsState(
       selectedCategory: selectedCategory ?? this.selectedCategory,
       records: records ?? this.records,
+      isSelectingFile: isSelectingFile ?? this.isSelectingFile,
     );
   }
 }

@@ -11,11 +11,7 @@ class Prescription {
 }
 
 class LabReport {
-  const LabReport({
-    required this.id,
-    required this.title,
-    required this.date,
-  });
+  const LabReport({required this.id, required this.title, required this.date});
 
   final String id;
   final String title;
@@ -23,6 +19,24 @@ class LabReport {
 }
 
 class Patient {
+  // Adapter for the team's existing in-memory directory. This is not a
+  // Firestore document parser: missing clinical facts stay unrecorded.
+  factory Patient.fromDirectory(
+    Map<String, dynamic> data, {
+    bool? isActiveConsultation,
+  }) => Patient(
+    id: (data['uid'] ?? data['id'] ?? '').toString(),
+    code: (data['code'] ?? 'Not recorded').toString(),
+    name: data['name'] as String,
+    age: int.parse(data['age'].toString()),
+    gender: (data['gender'] ?? 'Not recorded').toString(),
+    bloodType: (data['bloodGroup'] ?? 'Not recorded').toString(),
+    avatarUrl: data['avatar'] as String?,
+    isActiveConsultation: isActiveConsultation ?? data['isActive'] == true,
+    consultationRoom: data['consultationRoom'] as String?,
+    hasLoadedDocuments: false,
+  );
+
   const Patient({
     required this.id,
     required this.code,
@@ -37,6 +51,7 @@ class Patient {
     this.isCoverageVerified = false,
     this.prescriptions = const [],
     this.labReports = const [],
+    this.hasLoadedDocuments = true,
   });
 
   final String id;
@@ -46,12 +61,13 @@ class Patient {
   final String gender;
   final String bloodType;
   final String? condition;
-  final String? avatarUrl; 
+  final String? avatarUrl;
   final bool isActiveConsultation;
   final String? consultationRoom;
   final bool isCoverageVerified;
   final List<Prescription> prescriptions;
   final List<LabReport> labReports;
+  final bool hasLoadedDocuments;
 
   int get prescriptionsCount => prescriptions.length;
   int get labsCount => labReports.length;

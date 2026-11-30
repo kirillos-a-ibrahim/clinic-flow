@@ -1,5 +1,5 @@
 class PrescriptionState {
-  final List<String> sentItems;
+  final List<String> draftItems;
 
-  const PrescriptionState({required this.sentItems});
+  const PrescriptionState({required this.draftItems});
 }

@@ -17,7 +17,7 @@ class ForgotPasswordScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ForgotPasswordCubit(FakeAuthRepository()),
+      create: (_) => ForgotPasswordCubit(FirebaseAuthRepository()),
       child: const _ForgotPasswordView(),
     );
   }

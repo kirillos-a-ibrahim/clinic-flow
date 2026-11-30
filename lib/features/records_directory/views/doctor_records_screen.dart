@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/constants/app_assets.dart';
+import '../../../core/routing/app_routes.dart';
+import '../../records/data/models/patient.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../cubit/records_directory_cubit.dart';
@@ -44,7 +46,9 @@ class _DoctorRecordsBody extends StatelessWidget {
               SizedBox(height: 20.h),
               BlocBuilder<RecordsDirectoryCubit, RecordsDirectoryState>(
                 builder: (context, state) {
-                  final count = state is RecordsDirectoryLoaded ? state.patients.length : 0;
+                  final count = state is RecordsDirectoryLoaded
+                      ? state.patients.length
+                      : 0;
                   return Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -85,9 +89,7 @@ class _DoctorRecordsBody extends StatelessWidget {
                   if (state is RecordsDirectoryLoading) {
                     return Padding(
                       padding: EdgeInsets.symmetric(vertical: 40.h),
-                      child: const Center(
-                        child: CircularProgressIndicator(),
-                      ),
+                      child: const Center(child: CircularProgressIndicator()),
                     );
                   }
 
@@ -137,6 +139,11 @@ class _DoctorRecordsBody extends StatelessWidget {
                       itemBuilder: (context, index) {
                         final patient = state.patients[index];
                         return PatientRecordCard(
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            AppRoutes.activeConsultation,
+                            arguments: Patient.fromDirectory(patient),
+                          ),
                           patientName: patient['name'],
                           age: patient['age'],
                           bloodGroup: patient['bloodGroup'],

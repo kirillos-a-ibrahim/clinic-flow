@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/constants/app_assets.dart';
+import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/date_formatter.dart';
@@ -82,7 +83,11 @@ class _ConsultationView extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: CreatePrescriptionButton(
-                onPressed: () {},
+                onPressed: () => Navigator.pushNamed(
+                  context,
+                  AppRoutes.writePrescription,
+                  arguments: patient,
+                ),
               ),
             ),
           ],
@@ -104,6 +109,7 @@ class _TopBar extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
+            tooltip: 'Back',
             onPressed: () => Navigator.of(context).maybePop(),
             icon: const Icon(Icons.arrow_back_rounded),
             color: AppColors.textPrimary,
@@ -150,7 +156,7 @@ class _QueueRow extends StatelessWidget {
               ),
               SizedBox(width: 4.w),
               Text(
-                'Queue',
+                'Back',
                 style: AppTextStyles.bodySmall.copyWith(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w500,
@@ -180,7 +186,9 @@ class _QueueRow extends StatelessWidget {
                 ),
                 SizedBox(width: 6.w),
                 Text(
-                  'IN CONSULTATION: ${(patient.consultationRoom ?? '').toUpperCase()}',
+                  patient.consultationRoom == null
+                      ? 'IN CONSULTATION'
+                      : 'IN CONSULTATION: ${patient.consultationRoom!.toUpperCase()}',
                   style: AppTextStyles.caption.copyWith(
                     fontSize: 9.sp,
                     fontWeight: FontWeight.w600,
@@ -209,10 +217,16 @@ class _PrescriptionsTab extends StatelessWidget {
       children: [
         SectionHeader(
           title: 'Active & Past Medications',
-          trailing: '${patient.prescriptionsCount} on file',
+          trailing: patient.hasLoadedDocuments
+              ? '${patient.prescriptionsCount} on file'
+              : 'Details unavailable',
         ),
         if (patient.prescriptions.isEmpty)
-          const _EmptyHint('No prescriptions on file')
+          _EmptyHint(
+            patient.hasLoadedDocuments
+                ? 'No prescriptions on file'
+                : 'Prescription details are not available yet.',
+          )
         else
           for (final p in patient.prescriptions)
             DocumentTile(
@@ -226,7 +240,11 @@ class _PrescriptionsTab extends StatelessWidget {
         SizedBox(height: 10.h),
         const SectionHeader(title: 'Recent Lab Reports'),
         if (recentLabs.isEmpty)
-          const _EmptyHint('No lab reports yet')
+          _EmptyHint(
+            patient.hasLoadedDocuments
+                ? 'No lab reports yet'
+                : 'Lab reports are not available yet.',
+          )
         else
           for (final l in recentLabs) _LabTile(report: l),
       ],
@@ -246,10 +264,16 @@ class _LabTestsTab extends StatelessWidget {
       children: [
         SectionHeader(
           title: 'Lab Reports (PDFs)',
-          trailing: '${patient.labsCount} on file',
+          trailing: patient.hasLoadedDocuments
+              ? '${patient.labsCount} on file'
+              : 'Details unavailable',
         ),
         if (patient.labReports.isEmpty)
-          const _EmptyHint('No lab reports on file')
+          _EmptyHint(
+            patient.hasLoadedDocuments
+                ? 'No lab reports on file'
+                : 'Lab reports are not available yet.',
+          )
         else
           for (final l in patient.labReports) _LabTile(report: l),
       ],

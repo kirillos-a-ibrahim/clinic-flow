@@ -20,37 +20,99 @@ import '../../features/prescriptions_uploads/screens/write_prescription_screen.d
 import '../../features/records/data/models/patient.dart';
 import '../../features/records/views/active_consultation_screen.dart';
 import '../../features/splash/splash_screen.dart';
-import '../constants/app_assets.dart';
+import '../utils/validators.dart';
 import 'app_routes.dart';
 
 class AppRouter {
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
+    final arguments = settings.arguments;
+    if ((settings.name == AppRoutes.activeConsultation ||
+            settings.name == AppRoutes.writePrescription) &&
+        arguments is! Patient) {
+      return _invalid(
+        settings,
+        'Select a patient from the queue or records first.',
+      );
+    }
+    if (settings.name == AppRoutes.verifyCode &&
+        (arguments is! String ||
+            AppValidators.validateEmail(arguments) != null)) {
+      return _invalid(settings, 'Start password reset from the login screen.');
+    }
+    if (settings.name == AppRoutes.resetPassword &&
+        (arguments is! String || arguments.trim().isEmpty)) {
+      return _invalid(settings, 'Verify your password reset link first.');
+    }
+    if (settings.name == AppRoutes.confirmedAppointment && arguments != null) {
+      if (arguments is! Map<String, dynamic> ||
+          (arguments['doctorName'] != null &&
+              arguments['doctorName'] is! String) ||
+          (arguments['specialty'] != null &&
+              arguments['specialty'] is! String) ||
+          (arguments['location'] != null && arguments['location'] is! String) ||
+          (arguments['appointmentTime'] != null &&
+              arguments['appointmentTime'] is! DateTime)) {
+        return _invalid(
+          settings,
+          'Select an appointment before viewing its confirmation.',
+        );
+      }
+    }
     switch (settings.name) {
       case AppRoutes.splash:
-        return MaterialPageRoute(builder: (_) => const SplashScreen());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const SplashScreen(),
+        );
       case AppRoutes.welcome:
-        return MaterialPageRoute(builder: (_) => const WelcomeScreen());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const WelcomeScreen(),
+        );
       case AppRoutes.register:
-        return MaterialPageRoute(builder: (_) => const RegisterScreen());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const RegisterScreen(),
+        );
       case AppRoutes.patientHome:
-        return MaterialPageRoute(builder: (_) => const PatientHomeScreen());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const PatientHomeScreen(),
+        );
       case AppRoutes.patientProfile:
-        return MaterialPageRoute(builder: (_) => const PatientProfileScreen());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const PatientProfileScreen(),
+        );
       case AppRoutes.editPatient:
-        return MaterialPageRoute(builder: (_) => const EditPatientScreen());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const EditPatientScreen(),
+        );
       case AppRoutes.doctorProfile:
-        return MaterialPageRoute(builder: (_) => const DoctorProfileScreen());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const DoctorProfileScreen(),
+        );
       case AppRoutes.doctorMainLayout:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => const DoctorMainLayoutScreen(),
         );
       case AppRoutes.editDoctor:
-        return MaterialPageRoute(builder: (_) => const EditDoctorScreen());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const EditDoctorScreen(),
+        );
       case AppRoutes.selectAppointment:
-        return MaterialPageRoute(builder: (_) => const SelectAppointmentView());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const SelectAppointmentView(),
+        );
       case AppRoutes.confirmedAppointment:
         final args = settings.arguments as Map<String, dynamic>?;
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ConfirmedAppointmentView(
             doctorName: args?['doctorName'] ?? 'Dr. Jane Smith',
             specialty: args?['specialty'] ?? 'General & Internal Medicine',
@@ -60,72 +122,70 @@ class AppRouter {
         );
       case AppRoutes.patientNotifications:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => const PatientNotificationsView(),
         );
       case AppRoutes.forgotPassword:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => const ForgotPasswordScreen(),
         );
       case AppRoutes.verifyCode:
         final email = settings.arguments as String? ?? '';
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => VerifyCodeScreen(email: email),
         );
       case AppRoutes.resetPassword:
         final resetToken = settings.arguments as String? ?? '';
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => SetNewPasswordScreen(resetToken: resetToken),
         );
       case AppRoutes.passwordChanged:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => const PasswordChangedScreen(),
         );
       case AppRoutes.activeConsultation:
-        final patient = settings.arguments is Patient
-            ? settings.arguments as Patient
-            : Patient(
-                id: '1',
-                code: 'CF-1024',
-                name: 'Anna Smith',
-                age: 32,
-                gender: 'Female',
-                bloodType: 'A+',
-                avatarUrl: AppAssets.patientAnnaSmith,
-                isActiveConsultation: true,
-                consultationRoom: 'Suite 4B',
-                isCoverageVerified: true,
-                prescriptions: [
-                  Prescription(
-                    id: 'p1',
-                    medicationName: 'Amoxicillin 500mg',
-                    date: DateTime(2026, 5, 14),
-                  ),
-                ],
-                labReports: [
-                  LabReport(
-                    id: 'l1',
-                    title: 'Complete Blood Count (CBC)',
-                    date: DateTime(2026, 5, 10),
-                  ),
-                ],
-              );
+        final patient = settings.arguments as Patient;
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => ActiveConsultationScreen(patient: patient),
         );
       case AppRoutes.patientRecordsUploads:
-        return MaterialPageRoute(builder: (_) => const RecordsScreen());
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const RecordsScreen(),
+        );
       case AppRoutes.writePrescription:
         return MaterialPageRoute(
-          builder: (_) => const WritePrescriptionScreen(),
+          settings: settings,
+          builder: (_) =>
+              WritePrescriptionScreen(patient: settings.arguments as Patient),
         );
       default:
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => Scaffold(
-            body: Center(
-              child: Text('No route defined for ${settings.name}'),
-            ),
+            body: Center(child: Text('No route defined for ${settings.name}')),
           ),
         );
     }
+  }
+
+  static Route<dynamic> _invalid(RouteSettings settings, String message) {
+    return MaterialPageRoute(
+      settings: settings,
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: const Text('Unable to open screen')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(message),
+          ),
+        ),
+      ),
+    );
   }
 }
