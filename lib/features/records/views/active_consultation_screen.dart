@@ -1,3 +1,4 @@
+import 'package:clinicflow/features/prescriptions_uploads/screens/write_prescription_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -82,7 +83,15 @@ class _ConsultationView extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: CreatePrescriptionButton(
-                onPressed: () {},
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          WritePrescriptionScreen(patientId: patient.id),
+                    ),
+                  );
+                },
               ),
             ),
           ],

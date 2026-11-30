@@ -4,4 +4,5 @@ class FirebaseCollections {
   static const String appointments = 'appointments';
   static const String records = 'records';
   static const String notifications = 'notifications';
+  static const String prescriptions = 'prescriptions';
 }

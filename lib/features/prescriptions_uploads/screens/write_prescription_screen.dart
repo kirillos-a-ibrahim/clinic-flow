@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -9,12 +10,17 @@ import '../../../core/theme/app_text_styles.dart';
 import '../controller/cubit/prescription_state.dart';
 
 class WritePrescriptionScreen extends StatelessWidget {
-  const WritePrescriptionScreen({super.key});
+  final String patientId;
+
+  const WritePrescriptionScreen({super.key, required this.patientId});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => PrescriptionCubit(),
+      create: (_) => PrescriptionCubit(
+        patientId: patientId,
+        doctorId: FirebaseAuth.instance.currentUser!.uid,
+      ),
       child: const _WritePrescriptionView(),
     );
   }
@@ -87,7 +93,6 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
 
     _controller.text = newText;
 
-    // وضع مؤشر الكتابة في نهاية النص
     _controller.selection = TextSelection.fromPosition(
       TextPosition(offset: newText.length),
     );
@@ -115,7 +120,7 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
 
             _buildSendButton(),
 
-            // إظهار الاقتراحات عند فتح الكيبورد
+            // إظهار الاقتراحات مع فتح الكيبورد
             if (_focusNode.hasFocus) _buildSuggestions(),
           ],
         ),
@@ -209,16 +214,20 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
             crossAxisAlignment: CrossAxisAlignment.start,
 
             children: [
-              Row(
-                children: [
-                  Text('Anna Smith', style: AppTextStyles.titleLarge),
-
-                  const SizedBox(width: 6),
-
-                  Text('(32 yrs)', style: AppTextStyles.bodySmall),
-                ],
+              BlocBuilder<PrescriptionCubit, PrescriptionState>(
+                builder: (context, state) {
+                  return Row(
+                    children: [
+                      Text(state.patientName, style: AppTextStyles.titleLarge),
+                      const SizedBox(width: 6),
+                      Text(
+                        '(${state.patientAge})',
+                        style: AppTextStyles.bodySmall,
+                      ),
+                    ],
+                  );
+                },
               ),
-
               const SizedBox(height: 2),
 
               Row(

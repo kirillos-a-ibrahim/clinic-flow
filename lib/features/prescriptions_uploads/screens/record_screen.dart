@@ -423,12 +423,13 @@ class RecordsScreen extends StatelessWidget {
           const SizedBox(width: 8),
 
           // زرار التحميل
-          GestureDetector(
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Downloading ${item.title}')),
-              );
-            },
+          if (!item.isPrescription)
+           GestureDetector(
+             onTap: () {
+               ScaffoldMessenger.of(context).showSnackBar(
+                 SnackBar(content: Text('Downloading ${item.title}')),
+               );
+             },
 
             child: Container(
               width: 38,
