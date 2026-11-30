@@ -115,8 +115,10 @@ class AppRouter {
       case AppRoutes.patientRecordsUploads:
         return MaterialPageRoute(builder: (_) => const RecordsScreen());
       case AppRoutes.writePrescription:
+        final patientId = settings.arguments as String;
+
         return MaterialPageRoute(
-          builder: (_) => const WritePrescriptionScreen(),
+          builder: (_) => WritePrescriptionScreen(patientId: patientId),
         );
       default:
         return MaterialPageRoute(
