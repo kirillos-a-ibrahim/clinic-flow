@@ -14,7 +14,7 @@ class EditDoctorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => EditDoctorCubit(),
+      create: (context) => EditDoctorCubit()..loadDoctorData(),
       child: BlocConsumer<EditDoctorCubit, EditDoctorState>(
         listener: (context, state) {
           if (state is EditDoctorSuccessState) {
@@ -24,6 +24,9 @@ class EditDoctorScreen extends StatelessWidget {
               ),
             );
             Navigator.pop(context);
+          } else if (state is EditDoctorErrorState) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(state.message)));
           }
         },
         builder: (context, state) {

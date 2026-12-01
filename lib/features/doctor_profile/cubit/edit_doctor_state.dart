@@ -8,3 +8,9 @@ class EditDoctorInitial extends EditDoctorState {}
 class EditDoctorLoadingState extends EditDoctorState {}
 
 class EditDoctorSuccessState extends EditDoctorState {}
+
+class EditDoctorErrorState extends EditDoctorState {
+  final String message;
+
+  EditDoctorErrorState(this.message);
+}

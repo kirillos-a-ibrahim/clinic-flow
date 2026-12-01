@@ -4,7 +4,25 @@ abstract class PatientProfileState {}
 
 class PatientProfileInitial extends PatientProfileState {}
 
+class PatientProfileLoading extends PatientProfileState {}
+
+class PatientProfileLoaded extends PatientProfileState {
+  final Map<String, dynamic> patientData;
+  final int? age;
+
+  PatientProfileLoaded({required this.patientData, this.age});
+}
+
+class PatientProfileError extends PatientProfileState {
+  final String message;
+
+  PatientProfileError(this.message);
+}
+
+class PatientProfileSignedOut extends PatientProfileState {}
+
 class PatientProfileNavChangedState extends PatientProfileState {
   final int currentIndex;
+
   PatientProfileNavChangedState(this.currentIndex);
 }
