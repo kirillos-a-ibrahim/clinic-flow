@@ -7,6 +7,8 @@ class DoctorInfoCard extends StatelessWidget {
   final String specialty;
   final String location;
   final double rating;
+
+  /// لينك إنترنت (http...) أو مسار asset.
   final String imagePath;
 
   const DoctorInfoCard({
@@ -17,6 +19,33 @@ class DoctorInfoCard extends StatelessWidget {
     required this.rating,
     required this.imagePath,
   });
+
+  Widget _doctorImage() {
+    const size = 64.0;
+    final fallback = Container(
+      width: size,
+      height: size,
+      color: AppColors.surfaceGrayBlue,
+      child: const Icon(Icons.person, color: AppColors.primaryMedium),
+    );
+
+    if (imagePath.startsWith('http')) {
+      return Image.network(
+        imagePath,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallback,
+      );
+    }
+    return Image.asset(
+      imagePath,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => fallback,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,18 +61,7 @@ class DoctorInfoCard extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: Image.asset(
-                  imagePath,
-                  width: 64,
-                  height: 64,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Container(
-                    width: 64,
-                    height: 64,
-                    color: AppColors.surfaceGrayBlue,
-                    child: const Icon(Icons.person, color: AppColors.primaryMedium),
-                  ),
-                ),
+                child: _doctorImage(),
               ),
               Positioned(
                 bottom: 2,

@@ -12,27 +12,76 @@ import '../widgets/doctor_info_card.dart';
 import '../widgets/time_slot_card.dart';
 
 class SelectAppointmentView extends StatelessWidget {
-  final String doctorName;
-  final String specialty;
+  final String? doctorId;
+
+  final String? rescheduleAppointmentId;
+  // TODO: الغرفة والتقييم مش موجودين في Firestore (collection doctors).
   final String location;
   final double rating;
 
   const SelectAppointmentView({
     super.key,
-    this.doctorName = 'Dr. Jane Smith',
-    this.specialty = 'General & Internal Medicine',
+    this.doctorId,
+    this.rescheduleAppointmentId,
     this.location = 'West Wing, Suite 4B',
     this.rating = 4.9,
   });
 
+  void _showMessage(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _onConfirm(
+      BuildContext context,
+      BookingCubit cubit,
+      BookingState state,
+      ) async {
+    final slot = state.selectedSlot!;
+    final doctorName = state.doctorName;
+    final specialty = state.specialty;
+
+    final error = await cubit.confirmBooking();
+    if (!context.mounted) return;
+
+    if (error != null) {
+      _showMessage(context, error);
+      return;
+    }
+    if (rescheduleAppointmentId != null) {
+      Navigator.pop(context, true); 
+      return;
+    }
+    Navigator.pushNamed(
+      context,
+      AppRoutes.confirmedAppointment,
+      arguments: {
+        'doctorName': doctorName,
+        'specialty': specialty,
+        'location': location,
+        'appointmentTime': slot,
+        'appointmentId': cubit.lastAppointmentId,
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => BookingCubit(),
+      create: (_) => BookingCubit(
+        doctorId: doctorId,
+        rescheduleAppointmentId: rescheduleAppointmentId,
+      ),
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBackground,
         appBar: _buildAppBar(context),
-        body: BlocBuilder<BookingCubit, BookingState>(
+        body: BlocConsumer<BookingCubit, BookingState>(
+          listenWhen: (prev, curr) =>
+          prev.errorMessage != curr.errorMessage &&
+              curr.errorMessage != null,
+          listener: (context, state) =>
+              _showMessage(context, state.errorMessage!),
           builder: (context, state) {
             final cubit = context.read<BookingCubit>();
 
@@ -45,11 +94,15 @@ class SelectAppointmentView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         DoctorInfoCard(
-                          name: doctorName,
-                          specialty: specialty,
+                          name: state.doctorName.isEmpty
+                              ? '...'
+                              : state.doctorName,
+                          specialty: state.specialty,
                           location: location,
                           rating: rating,
-                          imagePath: AppAssets.doctorJaneAvatar,
+                          imagePath: state.doctorPhoto.isEmpty
+                              ? AppAssets.doctorJaneAvatar
+                              : state.doctorPhoto,
                         ),
                         const SizedBox(height: 24),
                         DateSelector(
@@ -63,44 +116,49 @@ class SelectAppointmentView extends StatelessWidget {
                         const SizedBox(height: 24),
                         _AvailableTimesHeader(count: state.availableCount),
                         const SizedBox(height: 16),
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: state.slots.length,
-                          gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 16,
-                            crossAxisSpacing: 16,
-                            mainAxisExtent: 84,
+                        if (state.isLoading)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 48),
+                            child: Center(child: CircularProgressIndicator()),
+                          )
+                        else if (state.slots.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 48),
+                            child: Center(
+                              child: Text('No times available',
+                                  style: AppTextStyles.bodyLarge),
+                            ),
+                          )
+                        else
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: state.slots.length,
+                            gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 16,
+                              crossAxisSpacing: 16,
+                              mainAxisExtent: 84,
+                            ),
+                            itemBuilder: (context, i) {
+                              final slot = state.slots[i];
+                              return TimeSlotCard(
+                                slot: slot,
+                                isSelected: state.selectedSlot == slot.time,
+                                onTap: () => cubit.selectSlot(slot.time),
+                              );
+                            },
                           ),
-                          itemBuilder: (context, i) {
-                            final slot = state.slots[i];
-                            return TimeSlotCard(
-                              slot: slot,
-                              isSelected: state.selectedSlot == slot.time,
-                              onTap: () => cubit.selectSlot(slot.time),
-                            );
-                          },
-                        ),
                       ],
                     ),
                   ),
                 ),
                 BookingBottomBar(
                   selectedDateTime: state.selectedSlot,
-                  onConfirm: state.selectedSlot == null
+                  onConfirm: (state.selectedSlot == null || state.isSubmitting)
                       ? null
-                      : () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.confirmedAppointment,
-                            arguments: {
-                              'doctorName': doctorName,
-                              'specialty': specialty,
-                              'location': location,
-                              'appointmentTime': state.selectedSlot!,
-                            },
-                          ),
+                      : () => _onConfirm(context, cubit, state),
                 ),
               ],
             );

@@ -77,10 +77,14 @@ class PatientNotificationsView extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Expanded(
-                  child: items.isEmpty
+                  child: state.isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : items.isEmpty
                       ? Center(
-                    child: Text('No notifications',
-                        style: AppTextStyles.bodyLarge),
+                    child: Text(
+                      state.errorMessage ?? 'No notifications',
+                      style: AppTextStyles.bodyLarge,
+                    ),
                   )
                       : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -96,13 +100,21 @@ class PatientNotificationsView extends StatelessWidget {
                             context, 'Location screen is not connected yet'),
                         onMapTap: () => _showMessage(
                             context, 'Map screen is not connected yet'),
-                        onClaim: () {
-                          cubit.claimSlot(n.id);
-                          _showMessage(context, 'Slot claimed');
+                        onClaim: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          final error = await cubit.claimSlot(n.id);
+                          messenger
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(SnackBar(
+                                content: Text(error ?? 'Slot claimed')));
                         },
-                        onPass: () {
-                          cubit.passSlot(n.id);
-                          _showMessage(context, 'Slot passed');
+                        onPass: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          final error = await cubit.passSlot(n.id);
+                          messenger
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(SnackBar(
+                                content: Text(error ?? 'Slot passed')));
                         },
                       );
                     },

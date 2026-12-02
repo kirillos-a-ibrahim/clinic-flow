@@ -8,9 +8,13 @@ class NotificationModel {
   final String tag;
   final String title;
   final DateTime createdAt;
-  final DateTime? slotTime;
-  final String? location;
+  final DateTime? slotTime; // للـ waitlist بس
+  final String? location; // للـ live queue بس (مثلاً Suite 4B)
   final bool isRead;
+
+  final String doctorId;
+  final String doctorName;
+  final String? appointmentId; // الحجز المرتبط بالإشعار
 
   const NotificationModel({
     required this.id,
@@ -21,6 +25,9 @@ class NotificationModel {
     this.slotTime,
     this.location,
     this.isRead = false,
+    this.doctorId = '',
+    this.doctorName = '',
+    this.appointmentId,
   });
 
   NotificationModel copyWith({bool? isRead}) {
@@ -33,6 +40,9 @@ class NotificationModel {
       slotTime: slotTime,
       location: location,
       isRead: isRead ?? this.isRead,
+      doctorId: doctorId,
+      doctorName: doctorName,
+      appointmentId: appointmentId,
     );
   }
 }
@@ -40,8 +50,15 @@ class NotificationModel {
 class NotificationsState {
   final List<NotificationModel> items;
   final NotificationFilter filter;
+  final bool isLoading;
+  final String? errorMessage;
 
-  const NotificationsState({required this.items, required this.filter});
+  const NotificationsState({
+    required this.items,
+    required this.filter,
+    this.isLoading = false,
+    this.errorMessage,
+  });
 
   static bool _matches(NotificationFilter f, NotificationType t) {
     switch (f) {
@@ -68,10 +85,15 @@ class NotificationsState {
   NotificationsState copyWith({
     List<NotificationModel>? items,
     NotificationFilter? filter,
+    bool? isLoading,
+    String? errorMessage,
+    bool clearError = false,
   }) {
     return NotificationsState(
       items: items ?? this.items,
       filter: filter ?? this.filter,
+      isLoading: isLoading ?? this.isLoading,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }
