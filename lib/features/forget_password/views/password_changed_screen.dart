@@ -22,9 +22,7 @@ class PasswordChangedScreen extends StatelessWidget {
               SizedBox(height: 24.h),
               Text(
                 'successful',
-                style: AppTextStyles.headlineSmall.copyWith(
-                  fontSize: 20.sp,
-                ),
+                style: AppTextStyles.headlineSmall.copyWith(fontSize: 20.sp),
               ),
               SizedBox(height: 12.h),
               Text(
