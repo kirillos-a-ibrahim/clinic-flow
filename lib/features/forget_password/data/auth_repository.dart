@@ -1,5 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
+
 class AuthException implements Exception {
   const AuthException(this.message);
+
   final String message;
 
   @override
@@ -17,14 +20,31 @@ abstract class AuthRepository {
   });
 }
 
-class FakeAuthRepository implements AuthRepository {
-  static const _delay = Duration(seconds: 1);
+class FirebaseAuthRepository implements AuthRepository {
+  final FirebaseAuth _auth = FirebaseAuth.instance;
 
   @override
   Future<void> sendResetCode(String email) async {
-    await Future<void>.delayed(_delay);
-    if (email.contains('fail')) {
-      throw const AuthException('No account found with this email');
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (e) {
+      switch (e.code) {
+        case 'invalid-email':
+          throw const AuthException('Please enter a valid email address');
+
+        case 'too-many-requests':
+          throw const AuthException(
+            'Too many requests. Please try again later',
+          );
+
+        case 'network-request-failed':
+          throw const AuthException('Please check your internet connection');
+
+        default:
+          throw const AuthException(
+            'Unable to send reset link. Please try again',
+          );
+      }
     }
   }
 
@@ -33,11 +53,7 @@ class FakeAuthRepository implements AuthRepository {
     required String email,
     required String code,
   }) async {
-    await Future<void>.delayed(_delay);
-    if (code != '1234') {
-      throw const AuthException('Invalid code, please try again');
-    }
-    return 'fake-reset-token';
+    throw const AuthException('OTP verification is no longer supported');
   }
 
   @override
@@ -45,6 +61,8 @@ class FakeAuthRepository implements AuthRepository {
     required String resetToken,
     required String newPassword,
   }) async {
-    await Future<void>.delayed(_delay);
+    throw const AuthException(
+      'Please reset your password using the email link',
+    );
   }
 }

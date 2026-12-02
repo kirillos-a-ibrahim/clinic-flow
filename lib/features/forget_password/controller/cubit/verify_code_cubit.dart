@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'verify_code_state.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../data/auth_repository.dart';
@@ -91,7 +93,7 @@ class VerifyCodeCubit extends Cubit<VerifyCodeState> {
         state.copyWith(
           isResending: false,
           status: VerifyStatus.failure,
-          errorMessage: 'Could not resend the code',
+          errorMessage: 'Could not resend the reset link',
         ),
       );
     }

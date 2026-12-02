@@ -24,7 +24,7 @@ class ActiveConsultationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ConsultationCubit(patient),
+      create: (_) => ConsultationCubit(patient)..loadRecords(),
       child: const _ConsultationView(),
     );
   }
@@ -68,10 +68,38 @@ class _ConsultationView extends StatelessWidget {
                                   .selectTab,
                             ),
                             const SizedBox(height: 20),
-                            if (state.tab == ConsultationTab.prescriptions)
-                              _PrescriptionsTab(patient: state.patient)
+
+                            if (state.status == ConsultationStatus.initial ||
+                                state.status == ConsultationStatus.loading)
+                              const Center(child: CircularProgressIndicator())
+                            else if (state.status == ConsultationStatus.failure)
+                              Center(
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      state.errorMessage ??
+                                          'Unable to load medical records',
+                                      textAlign: TextAlign.center,
+                                      style: AppTextStyles.bodySmall,
+                                    ),
+                                    TextButton(
+                                      onPressed: () {
+                                        context
+                                            .read<ConsultationCubit>()
+                                            .loadRecords();
+                                      },
+                                      child: const Text('Try Again'),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else if (state.tab == ConsultationTab.prescriptions)
+                              _PrescriptionsTab(
+                                prescriptions: state.prescriptions,
+                                labReports: state.labReports,
+                              )
                             else
-                              _LabTestsTab(patient: state.patient),
+                              _LabTestsTab(labReports: state.labReports),
                           ],
                         );
                       },
@@ -205,25 +233,29 @@ class _QueueRow extends StatelessWidget {
 }
 
 class _PrescriptionsTab extends StatelessWidget {
-  const _PrescriptionsTab({required this.patient});
+  const _PrescriptionsTab({
+    required this.prescriptions,
+    required this.labReports,
+  });
 
-  final Patient patient;
+  final List<Prescription> prescriptions;
+  final List<LabReport> labReports;
 
   @override
   Widget build(BuildContext context) {
-    final recentLabs = patient.labReports.take(2).toList();
+    final recentLabs = labReports.take(2).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(
           title: 'Active & Past Medications',
-          trailing: '${patient.prescriptionsCount} on file',
+          trailing: '${prescriptions.length} on file',
         ),
-        if (patient.prescriptions.isEmpty)
+        if (prescriptions.isEmpty)
           const _EmptyHint('No prescriptions on file')
         else
-          for (final p in patient.prescriptions)
+          for (final p in prescriptions)
             DocumentTile(
               icon: Icons.medication_outlined,
               iconColor: AppColors.primaryMedium,
@@ -244,9 +276,9 @@ class _PrescriptionsTab extends StatelessWidget {
 }
 
 class _LabTestsTab extends StatelessWidget {
-  const _LabTestsTab({required this.patient});
+  const _LabTestsTab({required this.labReports});
 
-  final Patient patient;
+  final List<LabReport> labReports;
 
   @override
   Widget build(BuildContext context) {
@@ -255,12 +287,12 @@ class _LabTestsTab extends StatelessWidget {
       children: [
         SectionHeader(
           title: 'Lab Reports (PDFs)',
-          trailing: '${patient.labsCount} on file',
+          trailing: '${labReports.length} on file',
         ),
-        if (patient.labReports.isEmpty)
+        if (labReports.isEmpty)
           const _EmptyHint('No lab reports on file')
         else
-          for (final l in patient.labReports) _LabTile(report: l),
+          for (final l in labReports) _LabTile(report: l),
       ],
     );
   }

@@ -17,7 +17,7 @@ class ForgotPasswordScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ForgotPasswordCubit(FakeAuthRepository()),
+      create: (_) => ForgotPasswordCubit(FirebaseAuthRepository()),
       child: const _ForgotPasswordView(),
     );
   }
@@ -49,7 +49,7 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
     return BlocListener<ForgotPasswordCubit, ForgotPasswordState>(
       listener: (context, state) {
         if (state is ForgotPasswordSuccess) {
-          Navigator.pushNamed(
+          Navigator.pushReplacementNamed(
             context,
             AppRoutes.verifyCode,
             arguments: state.email,
@@ -71,7 +71,7 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Please enter your email to reset the password',
+                  'Enter your email to receive a password reset link',
                   style: AppTextStyles.bodyLarge,
                 ),
                 const SizedBox(height: 32),
@@ -96,7 +96,7 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                         ),
                         const SizedBox(height: 24),
                         PrimaryButton(
-                          label: 'Reset Password',
+                          label: 'Send Reset Link',
                           isLoading: isLoading,
                           onPressed: _submit,
                         ),

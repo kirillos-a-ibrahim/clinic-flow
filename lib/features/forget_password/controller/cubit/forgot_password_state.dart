@@ -1,5 +1,3 @@
-
-
 sealed class ForgotPasswordState {
   const ForgotPasswordState();
 }
