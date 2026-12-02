@@ -4,7 +4,30 @@ abstract class PatientHomeState {}
 
 class PatientHomeInitial extends PatientHomeState {}
 
+class PatientHomeLoading extends PatientHomeState {}
+
+class PatientHomeLoaded extends PatientHomeState {
+  final Map<String, dynamic> patientData;
+  final Map<String, dynamic> doctorData;
+  final String? upcomingVisitText;
+  final String? upcomingVisitStatus;
+
+  PatientHomeLoaded({
+    required this.patientData,
+    required this.doctorData,
+    this.upcomingVisitText,
+    this.upcomingVisitStatus,
+  });
+}
+
+class PatientHomeError extends PatientHomeState {
+  final String message;
+
+  PatientHomeError(this.message);
+}
+
 class PatientHomeNavChangedState extends PatientHomeState {
   final int currentIndex;
+
   PatientHomeNavChangedState(this.currentIndex);
 }

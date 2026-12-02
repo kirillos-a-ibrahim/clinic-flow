@@ -14,7 +14,7 @@ class EditPatientScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => EditPatientCubit(),
+      create: (context) => EditPatientCubit()..loadPatientData(),
       child: BlocConsumer<EditPatientCubit, EditPatientState>(
         listener: (context, state) {
           if (state is EditPatientSuccessState) {
@@ -22,6 +22,9 @@ class EditPatientScreen extends StatelessWidget {
               const SnackBar(content: Text('Changes saved successfully!')),
             );
             Navigator.pop(context);
+          } else if (state is EditPatientErrorState) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(state.message)));
           }
         },
         builder: (context, state) {

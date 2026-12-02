@@ -8,12 +8,28 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 
 class PatientHeader extends StatelessWidget {
+  final String? fullName;
+  final String? photoUrl;
   final VoidCallback? onProfileTap;
+  final VoidCallback? onNotificationsTap;
 
-  const PatientHeader({super.key, this.onProfileTap});
+  const PatientHeader({
+    super.key,
+    this.fullName,
+    this.photoUrl,
+    this.onProfileTap,
+    this.onNotificationsTap,
+  });
+
+  String get _firstName {
+    if (fullName == null || fullName!.trim().isEmpty) return 'there';
+    return fullName!.trim().split(' ').first;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final hasPhoto = photoUrl != null && photoUrl!.trim().isNotEmpty;
+
     return Stack(
       children: [
         Container(
@@ -66,10 +82,7 @@ class PatientHeader extends StatelessWidget {
                         height: 38.r,
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(10.r),
-                          child: Image.asset(
-                            AppAssets.logo,
-                            fit: BoxFit.cover,
-                          ),
+                          child: Image.asset(AppAssets.logo, fit: BoxFit.cover),
                         ),
                       ),
                       SizedBox(width: 8.w),
@@ -85,7 +98,7 @@ class PatientHeader extends StatelessWidget {
                   Row(
                     children: [
                       IconButton(
-                        onPressed: () {},
+                        onPressed: onNotificationsTap,
                         icon: Stack(
                           children: [
                             Icon(
@@ -116,12 +129,25 @@ class PatientHeader extends StatelessWidget {
                           borderRadius: BorderRadius.circular(20.r),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(20.r),
-                            child: Image.asset(
-                              AppAssets.patientAnnaSmith,
-                              width: 32.r,
-                              height: 32.r,
-                              fit: BoxFit.cover,
-                            ),
+                            child: hasPhoto
+                                ? Image.network(
+                                    photoUrl!.trim(),
+                                    width: 32.r,
+                                    height: 32.r,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Image.asset(
+                                      AppAssets.patientAnnaSmith,
+                                      width: 32.r,
+                                      height: 32.r,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  )
+                                : Image.asset(
+                                    AppAssets.patientAnnaSmith,
+                                    width: 32.r,
+                                    height: 32.r,
+                                    fit: BoxFit.cover,
+                                  ),
                           ),
                         ),
                       ),
@@ -131,7 +157,7 @@ class PatientHeader extends StatelessWidget {
               ),
               SizedBox(height: 16.h),
               Text(
-                'How can we help you today,\nAnna?',
+                'How can we help you today,\n$_firstName?',
                 style: AppTextStyles.headlineMedium.copyWith(
                   fontSize: 23.sp,
                   fontWeight: FontWeight.w800,
