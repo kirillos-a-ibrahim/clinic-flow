@@ -42,9 +42,13 @@ class DoctorRecordsScreen extends StatelessWidget {
                           final doctorName = state is RecordsDirectoryLoaded
                               ? state.doctorName
                               : 'Doctor';
+                          final doctorPhotoUrl = state is RecordsDirectoryLoaded
+                              ? state.doctorPhotoUrl
+                              : null;
                           return DoctorHeaderAppBar(
                             subtitle: '$doctorName • Medical Records',
-                            avatarPath: AppAssets.doctorJaneAvatar,
+                            doctorName: doctorName,
+                            avatarPath: doctorPhotoUrl,
                             logoPath: AppAssets.clinicFlowLogo,
                           );
                         },

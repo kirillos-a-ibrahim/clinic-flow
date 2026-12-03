@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../../core/constants/firebase_collections.dart';
 
@@ -24,6 +25,7 @@ class PatientProfileCubit extends Cubit<PatientProfileState> {
     try {
       final user = _auth.currentUser;
       if (user == null) {
+        if (isClosed) return;
         emit(PatientProfileError('User is not logged in'));
         return;
       }
@@ -34,17 +36,37 @@ class PatientProfileCubit extends Cubit<PatientProfileState> {
           .doc(uid)
           .get();
 
+      if (isClosed) return;
       if (!doc.exists || doc.data() == null) {
         emit(PatientProfileError('Patient profile not found'));
         return;
       }
 
+      bool hasUnreadNotifications = false;
+      try {
+        final unreadSnap = await _firestore
+            .collection(FirebaseCollections.notifications)
+            .where('patientId', isEqualTo: uid)
+            .where('isRead', isEqualTo: false)
+            .limit(1)
+            .get();
+        hasUnreadNotifications = unreadSnap.docs.isNotEmpty;
+      } catch (_) {}
+
       final data = doc.data()!;
       final rawDob = data['dateOfBirth'] ?? data['dob'];
       final calculatedAge = _calculateAge(rawDob);
 
-      emit(PatientProfileLoaded(patientData: data, age: calculatedAge));
+      if (isClosed) return;
+      emit(
+        PatientProfileLoaded(
+          patientData: data,
+          age: calculatedAge,
+          hasUnreadNotifications: hasUnreadNotifications,
+        ),
+      );
     } catch (e) {
+      if (isClosed) return;
       emit(PatientProfileError(e.toString()));
     }
   }
@@ -63,7 +85,6 @@ class PatientProfileCubit extends Cubit<PatientProfileState> {
       final text = dob.trim();
       if (text.isEmpty) return null;
 
-      // 1) لو فيه تاريخ بصيغة YYYY-MM-DD أو YYYY/MM/DD (سواء لوحده أو جوه نص زي "22 years (2004-10-01)")
       final isoMatch = RegExp(r'(\d{4})[-/](\d{1,2})[-/](\d{1,2})')
           .firstMatch(text);
       if (isoMatch != null) {
@@ -75,7 +96,6 @@ class PatientProfileCubit extends Cubit<PatientProfileState> {
         }
       }
 
-      // 2) لو التاريخ بصيغة D-M-YYYY أو DD-MM-YYYY (زي "1-10-2004")
       final dmyMatch = RegExp(r'^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$')
           .firstMatch(text);
       if (dmyMatch != null) {
@@ -87,13 +107,11 @@ class PatientProfileCubit extends Cubit<PatientProfileState> {
         }
       }
 
-      // 3) محاولة parse مباشرة
       final parsed = DateTime.tryParse(text);
       if (parsed != null) {
         return _ageFromBirthDate(parsed);
       }
 
-      // 4) fallback لو النص يبدأ برقم عمر زي "22 years..."
       final leadingNumber = RegExp(r'^(\d{1,3})\b').firstMatch(text);
       if (leadingNumber != null) {
         return int.tryParse(leadingNumber.group(1)!);
@@ -119,9 +137,14 @@ class PatientProfileCubit extends Cubit<PatientProfileState> {
 
   Future<void> signOut() async {
     try {
+      try {
+        await GoogleSignIn().signOut();
+      } catch (_) {}
       await _auth.signOut();
+      if (isClosed) return;
       emit(PatientProfileSignedOut());
     } catch (e) {
+      if (isClosed) return;
       emit(PatientProfileError(e.toString()));
     }
   }

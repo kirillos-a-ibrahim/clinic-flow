@@ -6,6 +6,7 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 import '../cubit/edit_doctor_cubit.dart';
 
 class EditDoctorScreen extends StatelessWidget {
@@ -70,11 +71,13 @@ class EditDoctorScreen extends StatelessWidget {
                   child: InkWell(
                     onTap: () => Navigator.pop(context),
                     borderRadius: BorderRadius.circular(16.r),
-                    child: CircleAvatar(
-                      radius: 16.r,
-                      backgroundImage: const AssetImage(
-                        AppAssets.doctorJaneAvatar,
-                      ),
+                    child: ProfileAvatarImage(
+                      imageFile: cubit.pickedImage,
+                      imageUrl: cubit.currentPhotoUrl,
+                      fullName: cubit.nameAndTitleController.text,
+                      width: 32.r,
+                      height: 32.r,
+                      fontSize: 12.sp,
                     ),
                   ),
                 ),
@@ -145,23 +148,23 @@ class EditDoctorScreen extends StatelessWidget {
                       Center(
                         child: Stack(
                           children: [
-                            CircleAvatar(
-                              radius: 50.r,
-                              backgroundImage: const AssetImage(
-                                AppAssets.doctorJaneAvatar,
-                              ),
+                            ProfileAvatarImage(
+                              imageFile: cubit.pickedImage,
+                              imageUrl: cubit.currentPhotoUrl,
+                              fullName: cubit.nameAndTitleController.text,
+                              width: 100.r,
+                              height: 100.r,
+                              fontSize: 32.sp,
                             ),
                             Positioned(
                               bottom: 0,
                               right: 0,
                               child: InkWell(
-                                onTap: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Opening image picker...'),
-                                    ),
-                                  );
-                                },
+                                onTap: isLoading
+                                    ? null
+                                    : () => context
+                                          .read<EditDoctorCubit>()
+                                          .pickImage(),
                                 borderRadius: BorderRadius.circular(20.r),
                                 child: Container(
                                   padding: EdgeInsets.all(6.r),
@@ -264,6 +267,7 @@ class EditDoctorScreen extends StatelessWidget {
                       SizedBox(height: 6.h),
                       TextFormField(
                         controller: cubit.experienceController,
+                        keyboardType: TextInputType.number,
                         validator: (value) => AppValidators.validateRequired(
                           value,
                           fieldName: 'Clinical experience',

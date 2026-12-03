@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "595568248774-09thdr13a77c8ml4svnqsjie7li10ksg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.clinicflow",
+            "certificate_hash": "0424cda15082c22ff419c0faea3242ea793d7844"
+          }
+        },
+        {
           "client_id": "595568248774-2dqt42fmjpguj54efvvias8u9msfqnka.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

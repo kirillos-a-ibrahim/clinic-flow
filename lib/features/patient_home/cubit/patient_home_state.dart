@@ -11,12 +11,14 @@ class PatientHomeLoaded extends PatientHomeState {
   final Map<String, dynamic> doctorData;
   final String? upcomingVisitText;
   final String? upcomingVisitStatus;
+  final bool hasUnreadNotifications;
 
   PatientHomeLoaded({
     required this.patientData,
     required this.doctorData,
     this.upcomingVisitText,
     this.upcomingVisitStatus,
+    this.hasUnreadNotifications = false,
   });
 }
 

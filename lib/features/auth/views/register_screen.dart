@@ -344,10 +344,7 @@ class RegisterScreen extends StatelessWidget {
                             ),
                           ),
                           GestureDetector(
-                            onTap: () => Navigator.pushNamed(
-                              context,
-                              AppRoutes.welcome,
-                            ),
+                            onTap: () => Navigator.pop(context),
                             child: Text(
                               'Sign In',
                               style: AppTextStyles.bodyMedium.copyWith(

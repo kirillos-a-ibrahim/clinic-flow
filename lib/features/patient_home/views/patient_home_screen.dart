@@ -30,11 +30,11 @@ class PatientHomeScreen extends StatelessWidget {
       return;
     }
     if (index == 1) {
-      _openAndRefresh(context, cubit, AppRoutes.selectAppointment);
+      Navigator.pushReplacementNamed(context, AppRoutes.confirmedAppointment);
     } else if (index == 2) {
-      Navigator.pushNamed(context, AppRoutes.patientRecordsUploads);
+      Navigator.pushReplacementNamed(context, AppRoutes.patientRecordsUploads);
     } else if (index == 3) {
-      _openAndRefresh(context, cubit, AppRoutes.patientProfile);
+      Navigator.pushReplacementNamed(context, AppRoutes.patientProfile);
     }
   }
 
@@ -64,6 +64,9 @@ class PatientHomeScreen extends StatelessWidget {
           final visitStatus = state is PatientHomeLoaded
               ? state.upcomingVisitStatus
               : null;
+          final hasUnread = state is PatientHomeLoaded
+              ? state.hasUnreadNotifications
+              : false;
 
           final expValue =
               doctorData['experienceYears'] ?? doctorData['experience'];
@@ -86,17 +89,17 @@ class PatientHomeScreen extends StatelessWidget {
                                 .toString(),
                             photoUrl: (patientData['photoUrl'] ?? '')
                                 .toString(),
+                            hasUnreadNotifications: hasUnread,
                             onProfileTap: () => _openAndRefresh(
                               context,
                               cubit,
                               AppRoutes.patientProfile,
                             ),
-                            onNotificationsTap: () {
-                              Navigator.pushNamed(
-                                context,
-                                AppRoutes.patientNotifications,
-                              );
-                            },
+                            onNotificationsTap: () => _openAndRefresh(
+                              context,
+                              cubit,
+                              AppRoutes.patientNotifications,
+                            ),
                           ),
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -131,7 +134,7 @@ class PatientHomeScreen extends StatelessWidget {
                                   onManageTap: () => _openAndRefresh(
                                     context,
                                     cubit,
-                                    AppRoutes.selectAppointment,
+                                    AppRoutes.confirmedAppointment,
                                   ),
                                 ),
                                 SizedBox(height: 24.h),

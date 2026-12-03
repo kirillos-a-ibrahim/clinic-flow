@@ -6,10 +6,12 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 
 class PatientHeader extends StatelessWidget {
   final String? fullName;
   final String? photoUrl;
+  final bool hasUnreadNotifications;
   final VoidCallback? onProfileTap;
   final VoidCallback? onNotificationsTap;
 
@@ -17,6 +19,7 @@ class PatientHeader extends StatelessWidget {
     super.key,
     this.fullName,
     this.photoUrl,
+    this.hasUnreadNotifications = false,
     this.onProfileTap,
     this.onNotificationsTap,
   });
@@ -28,8 +31,6 @@ class PatientHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasPhoto = photoUrl != null && photoUrl!.trim().isNotEmpty;
-
     return Stack(
       children: [
         Container(
@@ -106,18 +107,19 @@ class PatientHeader extends StatelessWidget {
                               size: 26.sp,
                               color: AppColors.textPrimary,
                             ),
-                            Positioned(
-                              right: 2.w,
-                              top: 2.h,
-                              child: Container(
-                                width: 8.r,
-                                height: 8.r,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.error,
-                                  shape: BoxShape.circle,
+                            if (hasUnreadNotifications)
+                              Positioned(
+                                right: 2.w,
+                                top: 2.h,
+                                child: Container(
+                                  width: 8.r,
+                                  height: 8.r,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.error,
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
                               ),
-                            ),
                           ],
                         ),
                       ),
@@ -127,27 +129,13 @@ class PatientHeader extends StatelessWidget {
                         child: InkWell(
                           onTap: onProfileTap,
                           borderRadius: BorderRadius.circular(20.r),
-                          child: ClipRRect(
+                          child: ProfileAvatarImage(
+                            imageUrl: photoUrl,
+                            fullName: fullName,
+                            width: 32.r,
+                            height: 32.r,
                             borderRadius: BorderRadius.circular(20.r),
-                            child: hasPhoto
-                                ? Image.network(
-                                    photoUrl!.trim(),
-                                    width: 32.r,
-                                    height: 32.r,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Image.asset(
-                                      AppAssets.patientAnnaSmith,
-                                      width: 32.r,
-                                      height: 32.r,
-                                      fit: BoxFit.cover,
-                                    ),
-                                  )
-                                : Image.asset(
-                                    AppAssets.patientAnnaSmith,
-                                    width: 32.r,
-                                    height: 32.r,
-                                    fit: BoxFit.cover,
-                                  ),
+                            fontSize: 12.sp,
                           ),
                         ),
                       ),

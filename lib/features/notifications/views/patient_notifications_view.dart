@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 import '../controller/cubit/notifications_cubit.dart';
 import '../controller/cubit/notifications_state.dart';
 import '../widgets/notification_card.dart';
@@ -164,18 +165,16 @@ class PatientNotificationsView extends StatelessWidget {
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 24),
-          child: ClipOval(
-            child: Image.asset(
-              AppAssets.patientAnnaSmith,
-              width: 46,
-              height: 46,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const CircleAvatar(
-                radius: 23,
-                backgroundColor: AppColors.surfaceGrayBlue,
-                child: Icon(Icons.person, color: AppColors.primaryMedium),
-              ),
-            ),
+          child: BlocBuilder<NotificationsCubit, NotificationsState>(
+            builder: (context, state) {
+              return ProfileAvatarImage(
+                imageUrl: state.patientPhoto,
+                fullName: state.patientName,
+                width: 46,
+                height: 46,
+                fontSize: 15,
+              );
+            },
           ),
         ),
       ],

@@ -9,8 +9,13 @@ class PatientProfileLoading extends PatientProfileState {}
 class PatientProfileLoaded extends PatientProfileState {
   final Map<String, dynamic> patientData;
   final int? age;
+  final bool hasUnreadNotifications;
 
-  PatientProfileLoaded({required this.patientData, this.age});
+  PatientProfileLoaded({
+    required this.patientData,
+    this.age,
+    this.hasUnreadNotifications = false,
+  });
 }
 
 class PatientProfileError extends PatientProfileState {

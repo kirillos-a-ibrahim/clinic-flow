@@ -52,33 +52,12 @@ class PatientHeaderCard extends StatelessWidget {
                 ),
                 SizedBox(height: 2.h),
                 Text(
-                  '${patient.age} yrs • ${patient.gender} • ID #${patient.code}',
+                  '${patient.age} yrs • ID #${patient.code}',
                   style: AppTextStyles.caption.copyWith(
                     fontSize: 11.sp,
                     color: AppColors.textSecondary,
                   ),
                 ),
-                if (patient.isCoverageVerified) ...[
-                  SizedBox(height: 6.h),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.verified_user_outlined,
-                        size: 14.sp,
-                        color: AppColors.primaryMedium,
-                      ),
-                      SizedBox(width: 4.w),
-                      Text(
-                        'Verified Active Coverage',
-                        style: AppTextStyles.caption.copyWith(
-                          fontSize: 11.sp,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.primaryMedium,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
               ],
             ),
           ),

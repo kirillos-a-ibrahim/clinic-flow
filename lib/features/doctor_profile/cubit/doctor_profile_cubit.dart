@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../../core/constants/firebase_collections.dart';
 
@@ -24,6 +25,7 @@ class DoctorProfileCubit extends Cubit<DoctorProfileState> {
     try {
       final user = _auth.currentUser;
       if (user == null) {
+        if (isClosed) return;
         emit(DoctorProfileError('User is not logged in'));
         return;
       }
@@ -33,6 +35,7 @@ class DoctorProfileCubit extends Cubit<DoctorProfileState> {
           .doc(user.uid)
           .get();
 
+      if (isClosed) return;
       if (!doc.exists || doc.data() == null) {
         emit(DoctorProfileError('Doctor profile not found'));
         return;
@@ -40,15 +43,21 @@ class DoctorProfileCubit extends Cubit<DoctorProfileState> {
 
       emit(DoctorProfileLoaded(doc.data()!));
     } catch (e) {
+      if (isClosed) return;
       emit(DoctorProfileError(e.toString()));
     }
   }
 
   Future<void> signOut() async {
     try {
+      try {
+        await GoogleSignIn().signOut();
+      } catch (_) {}
       await _auth.signOut();
+      if (isClosed) return;
       emit(DoctorProfileSignedOut());
     } catch (e) {
+      if (isClosed) return;
       emit(DoctorProfileError(e.toString()));
     }
   }

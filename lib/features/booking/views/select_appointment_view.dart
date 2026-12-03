@@ -4,6 +4,7 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 import '../controller/cubit/booking_cubit.dart';
 import '../controller/cubit/booking_state.dart';
 import '../widgets/booking_bottom_bar.dart';
@@ -53,7 +54,7 @@ class SelectAppointmentView extends StatelessWidget {
       Navigator.pop(context, true); 
       return;
     }
-    Navigator.pushNamed(
+    Navigator.pushReplacementNamed(
       context,
       AppRoutes.confirmedAppointment,
       arguments: {
@@ -100,9 +101,7 @@ class SelectAppointmentView extends StatelessWidget {
                           specialty: state.specialty,
                           location: location,
                           rating: rating,
-                          imagePath: state.doctorPhoto.isEmpty
-                              ? AppAssets.doctorJaneAvatar
-                              : state.doctorPhoto,
+                          imagePath: state.doctorPhoto,
                         ),
                         const SizedBox(height: 24),
                         DateSelector(
@@ -203,18 +202,16 @@ class SelectAppointmentView extends StatelessWidget {
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 16),
-          child: ClipOval(
-            child: Image.asset(
-              AppAssets.patientAnnaSmith,
-              width: 44,
-              height: 44,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const CircleAvatar(
-                radius: 22,
-                backgroundColor: AppColors.surfaceGrayBlue,
-                child: Icon(Icons.person, color: AppColors.primaryMedium),
-              ),
-            ),
+          child: BlocBuilder<BookingCubit, BookingState>(
+            builder: (context, state) {
+              return ProfileAvatarImage(
+                imageUrl: state.patientPhoto,
+                fullName: state.patientName,
+                width: 44,
+                height: 44,
+                fontSize: 15,
+              );
+            },
           ),
         ),
       ],

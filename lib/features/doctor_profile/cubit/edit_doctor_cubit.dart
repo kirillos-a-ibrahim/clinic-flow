@@ -1,9 +1,13 @@
+import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/firebase_collections.dart';
+import '../../../../core/services/cloudinary_service.dart';
 
 part 'edit_doctor_state.dart';
 
@@ -18,10 +22,14 @@ class EditDoctorCubit extends Cubit<EditDoctorState> {
   final TextEditingController specialtyController = TextEditingController();
   final TextEditingController experienceController = TextEditingController();
 
+  String? currentPhotoUrl;
+  File? pickedImage;
+
   Future<void> loadDoctorData() async {
     try {
       final user = _auth.currentUser;
       if (user == null) {
+        if (isClosed) return;
         emit(EditDoctorErrorState('User is not logged in'));
         return;
       }
@@ -31,6 +39,7 @@ class EditDoctorCubit extends Cubit<EditDoctorState> {
           .doc(user.uid)
           .get();
 
+      if (isClosed) return;
       if (!doc.exists || doc.data() == null) {
         return;
       }
@@ -39,13 +48,27 @@ class EditDoctorCubit extends Cubit<EditDoctorState> {
       nameAndTitleController.text = (data['fullName'] ?? data['name'] ?? '')
           .toString();
       specialtyController.text = (data['specialty'] ?? '').toString();
+      currentPhotoUrl = data['photoUrl'] as String?;
 
       final exp = data['experienceYears'] ?? data['experience'];
       if (exp != null) {
         experienceController.text = exp.toString();
       }
+      emit(EditDoctorLoadedState());
     } catch (e) {
-      emit(EditDoctorErrorState(e.toString()));
+      if (!isClosed) emit(EditDoctorErrorState(e.toString()));
+    }
+  }
+
+  Future<void> pickImage() async {
+    try {
+      final result = await FilePicker.pickFile(type: FileType.image);
+      if (result != null && result.path != null) {
+        pickedImage = File(result.path!);
+        if (!isClosed) emit(EditDoctorImagePickedState());
+      }
+    } catch (e) {
+      if (!isClosed) emit(EditDoctorErrorState('Could not pick image: $e'));
     }
   }
 
@@ -54,7 +77,7 @@ class EditDoctorCubit extends Cubit<EditDoctorState> {
 
     final user = _auth.currentUser;
     if (user == null) {
-      emit(EditDoctorErrorState('User is not logged in'));
+      if (!isClosed) emit(EditDoctorErrorState('User is not logged in'));
       return;
     }
 
@@ -70,13 +93,21 @@ class EditDoctorCubit extends Cubit<EditDoctorState> {
         'experience': FieldValue.delete(),
       };
 
+      if (pickedImage != null) {
+        final uploadedUrl = await CloudinaryService.uploadFile(pickedImage!);
+        updatedData['photoUrl'] = uploadedUrl;
+        currentPhotoUrl = uploadedUrl;
+      }
+
       await _firestore
           .collection(FirebaseCollections.doctors)
           .doc(user.uid)
           .update(updatedData);
 
+      if (isClosed) return;
       emit(EditDoctorSuccessState());
     } catch (e) {
+      if (isClosed) return;
       emit(EditDoctorErrorState(e.toString()));
     }
   }

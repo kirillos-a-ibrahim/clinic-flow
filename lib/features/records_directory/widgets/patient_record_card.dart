@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/profile_avatar_image.dart';
 
 class PatientRecordCard extends StatelessWidget {
   final String patientName;
@@ -92,28 +93,13 @@ class PatientRecordCard extends StatelessWidget {
               ),
             Row(
               children: [
-                ClipRRect(
+                ProfileAvatarImage(
+                  imageUrl: avatarAsset,
+                  fullName: patientName,
+                  width: 48.w,
+                  height: 48.h,
                   borderRadius: BorderRadius.circular(12.r),
-                  child: avatarAsset != null
-                      ? Image.asset(
-                          avatarAsset!,
-                          width: 48.w,
-                          height: 48.h,
-                          fit: BoxFit.cover,
-                        )
-                      : Container(
-                          width: 48.w,
-                          height: 48.h,
-                          color: AppColors.roleSwitcherBg,
-                          alignment: Alignment.center,
-                          child: Text(
-                            initials ?? (patientName.isNotEmpty ? patientName[0] : '?'),
-                            style: AppTextStyles.titleMedium.copyWith(
-                              color: AppColors.primaryMedium,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
+                  fontSize: 16.sp,
                 ),
                 SizedBox(width: 12.w),
                 Expanded(

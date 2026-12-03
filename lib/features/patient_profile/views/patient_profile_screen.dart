@@ -6,6 +6,7 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 import '../../patient_home/widgets/patient_nav_bar.dart';
 import '../cubit/patient_profile_cubit.dart';
 import '../widgets/patient_avatar_card.dart';
@@ -24,11 +25,11 @@ class PatientProfileScreen extends StatelessWidget {
       return;
     }
     if (index == 0) {
-      Navigator.pushNamed(context, AppRoutes.patientHome);
+      Navigator.pushReplacementNamed(context, AppRoutes.patientHome);
     } else if (index == 1) {
-      Navigator.pushNamed(context, AppRoutes.selectAppointment);
+      Navigator.pushReplacementNamed(context, AppRoutes.confirmedAppointment);
     } else if (index == 2) {
-      Navigator.pushNamed(context, AppRoutes.patientRecordsUploads);
+      Navigator.pushReplacementNamed(context, AppRoutes.patientRecordsUploads);
     }
   }
 
@@ -64,6 +65,9 @@ class PatientProfileScreen extends StatelessWidget {
                   .toString();
           final photoUrl = (patientData['photoUrl'] ?? '').toString();
           final isVerified = patientData['isVerified'] == true;
+          final hasUnread = state is PatientProfileLoaded
+              ? state.hasUnreadNotifications
+              : false;
 
           return Scaffold(
             backgroundColor: AppColors.scaffoldBackground,
@@ -108,11 +112,14 @@ class PatientProfileScreen extends StatelessWidget {
                                 Row(
                                   children: [
                                     IconButton(
-                                      onPressed: () {
-                                        Navigator.pushNamed(
+                                      onPressed: () async {
+                                        await Navigator.pushNamed(
                                           context,
                                           AppRoutes.patientNotifications,
                                         );
+                                        if (context.mounted) {
+                                          cubit.getPatientProfile();
+                                        }
                                       },
                                       icon: Stack(
                                         children: [
@@ -121,18 +128,19 @@ class PatientProfileScreen extends StatelessWidget {
                                             size: 26.sp,
                                             color: AppColors.textPrimary,
                                           ),
-                                          Positioned(
-                                            right: 2.w,
-                                            top: 2.h,
-                                            child: Container(
-                                              width: 8.r,
-                                              height: 8.r,
-                                              decoration: const BoxDecoration(
-                                                color: AppColors.error,
-                                                shape: BoxShape.circle,
+                                          if (hasUnread)
+                                            Positioned(
+                                              right: 2.w,
+                                              top: 2.h,
+                                              child: Container(
+                                                width: 8.r,
+                                                height: 8.r,
+                                                decoration: const BoxDecoration(
+                                                  color: AppColors.error,
+                                                  shape: BoxShape.circle,
+                                                ),
                                               ),
                                             ),
-                                          ),
                                         ],
                                       ),
                                     ),
@@ -144,31 +152,12 @@ class PatientProfileScreen extends StatelessWidget {
                                         borderRadius: BorderRadius.circular(
                                           20.r,
                                         ),
-                                        child: ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                            20.r,
-                                          ),
-                                          child: photoUrl.isNotEmpty
-                                              ? Image.network(
-                                                  photoUrl,
-                                                  width: 32.r,
-                                                  height: 32.r,
-                                                  fit: BoxFit.cover,
-                                                  errorBuilder: (_, _, _) =>
-                                                      Image.asset(
-                                                        AppAssets
-                                                            .patientAnnaSmith,
-                                                        width: 32.r,
-                                                        height: 32.r,
-                                                        fit: BoxFit.cover,
-                                                      ),
-                                                )
-                                              : Image.asset(
-                                                  AppAssets.patientAnnaSmith,
-                                                  width: 32.r,
-                                                  height: 32.r,
-                                                  fit: BoxFit.cover,
-                                                ),
+                                        child: ProfileAvatarImage(
+                                          imageUrl: photoUrl,
+                                          fullName: fullName,
+                                          width: 32.r,
+                                          height: 32.r,
+                                          fontSize: 12.sp,
                                         ),
                                       ),
                                     ),

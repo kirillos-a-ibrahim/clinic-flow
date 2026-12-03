@@ -40,7 +40,8 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       return;
     }
 
-    // من غير orderBy عشان ما نحتاجش composite index، والترتيب بيتعمل هنا.
+    _loadPatientHeader(user.uid, user.displayName);
+
     _sub = _firestore
         .collection(FirebaseCollections.notifications)
         .where('patientId', isEqualTo: user.uid)
@@ -67,6 +68,19 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     );
   }
 
+  Future<void> _loadPatientHeader(String uid, String? displayName) async {
+    try {
+      final doc = await _firestore
+          .collection(FirebaseCollections.patients)
+          .doc(uid)
+          .get();
+      final d = doc.data();
+      final name = (d?['fullName'] ?? displayName ?? '').toString().trim();
+      final photo = (d?['photoUrl'] ?? '').toString().trim();
+      _emitSafe(state.copyWith(patientName: name, patientPhoto: photo));
+    } catch (_) {}
+  }
+
   NotificationModel? _fromDoc(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data();
     if (d['actionTaken'] != null) return null; // اتعمل فيه Claim/Pass
@@ -80,7 +94,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       type: type,
       tag: _tagOf(type),
       title: (d['title'] ?? '').toString(),
-      // createdAt بيبقى null لحظة الكتابة (serverTimestamp)
+      body: (d['body'] ?? '').toString(),
       createdAt: created is Timestamp ? created.toDate() : DateTime.now(),
       slotTime: slot is Timestamp ? slot.toDate() : null,
       // TODO: الغرفة مش موجودة في بيانات الدكتور، لو الإشعار فيه room بنستخدمه.
