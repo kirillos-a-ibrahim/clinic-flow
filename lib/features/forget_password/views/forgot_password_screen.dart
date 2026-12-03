@@ -64,7 +64,12 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 64),
+                const SizedBox(height: 16),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.arrow_back),
+                ),
+                const SizedBox(height: 24),
                 Text(
                   'Forgot password',
                   style: AppTextStyles.headlineMedium.copyWith(fontSize: 28.sp),

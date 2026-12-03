@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 
 class DoctorInfoCard extends StatelessWidget {
   final String name;
   final String specialty;
   final String location;
   final double rating;
-
-  /// لينك إنترنت (http...) أو مسار asset.
   final String imagePath;
 
   const DoctorInfoCard({
@@ -19,33 +18,6 @@ class DoctorInfoCard extends StatelessWidget {
     required this.rating,
     required this.imagePath,
   });
-
-  Widget _doctorImage() {
-    const size = 64.0;
-    final fallback = Container(
-      width: size,
-      height: size,
-      color: AppColors.surfaceGrayBlue,
-      child: const Icon(Icons.person, color: AppColors.primaryMedium),
-    );
-
-    if (imagePath.startsWith('http')) {
-      return Image.network(
-        imagePath,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => fallback,
-      );
-    }
-    return Image.asset(
-      imagePath,
-      width: size,
-      height: size,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => fallback,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,9 +31,13 @@ class DoctorInfoCard extends StatelessWidget {
         children: [
           Stack(
             children: [
-              ClipRRect(
+              ProfileAvatarImage(
+                imageUrl: imagePath,
+                fullName: name,
+                width: 64,
+                height: 64,
                 borderRadius: BorderRadius.circular(16),
-                child: _doctorImage(),
+                fontSize: 20,
               ),
               Positioned(
                 bottom: 2,

@@ -7,6 +7,7 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../core/utils/file_launcher.dart';
 import '../controller/cubit/consultation_cubit.dart';
 import '../controller/cubit/consultation_state.dart';
 import '../data/models/patient.dart';
@@ -111,14 +112,17 @@ class _ConsultationView extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: CreatePrescriptionButton(
-                onPressed: () {
-                  Navigator.push(
+                onPressed: () async {
+                  await Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (_) =>
                           WritePrescriptionScreen(patientId: patient.id),
                     ),
                   );
+                  if (context.mounted) {
+                    context.read<ConsultationCubit>().loadRecords();
+                  }
                 },
               ),
             ),
@@ -217,7 +221,9 @@ class _QueueRow extends StatelessWidget {
                 ),
                 SizedBox(width: 6.w),
                 Text(
-                  'IN CONSULTATION: ${(patient.consultationRoom ?? '').toUpperCase()}',
+                  (patient.consultationRoom?.trim().isNotEmpty ?? false)
+                      ? 'IN CONSULTATION: ${patient.consultationRoom!.toUpperCase()}'
+                      : 'IN CONSULTATION',
                   style: AppTextStyles.caption.copyWith(
                     fontSize: 9.sp,
                     fontWeight: FontWeight.w600,
@@ -261,8 +267,12 @@ class _PrescriptionsTab extends StatelessWidget {
               iconColor: AppColors.primaryMedium,
               iconBackground: AppColors.roleSwitcherBg,
               title: p.medicationName,
-              subtitle:
-                  '${DateFormatter.monthShort(p.date)} ${p.date.day}, ${p.date.year}',
+              subtitle: p.notes != null && p.notes!.trim().isNotEmpty
+                  ? '${DateFormatter.monthShort(p.date)} ${p.date.day}, ${p.date.year} • ${p.notes}'
+                  : '${DateFormatter.monthShort(p.date)} ${p.date.day}, ${p.date.year}',
+              onTap: p.fileUrl != null && p.fileUrl!.trim().isNotEmpty
+                  ? () => FileLauncher.openUrl(context, p.fileUrl)
+                  : null,
             ),
         SizedBox(height: 10.h),
         const SectionHeader(title: 'Recent Lab Reports'),
@@ -305,6 +315,9 @@ class _LabTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasFile =
+        report.fileUrl != null && report.fileUrl!.trim().isNotEmpty;
+
     return DocumentTile(
       icon: Icons.description_outlined,
       iconColor: AppColors.error,
@@ -312,6 +325,12 @@ class _LabTile extends StatelessWidget {
       title: report.title,
       subtitle:
           '${DateFormatter.monthShort(report.date)} ${report.date.day}, ${report.date.year}',
+      onTap: () => FileLauncher.openUrl(context, report.fileUrl),
+      trailing: Icon(
+        hasFile ? Icons.open_in_new_rounded : Icons.attach_file_outlined,
+        size: 18.sp,
+        color: hasFile ? AppColors.primaryMedium : AppColors.textMuted,
+      ),
     );
   }
 }

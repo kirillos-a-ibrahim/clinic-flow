@@ -20,6 +20,8 @@ class BookingState {
   final String doctorName;
   final String specialty;
   final String doctorPhoto;
+  final String patientName;
+  final String patientPhoto;
 
   static const int visibleDays = 7;
 
@@ -36,6 +38,8 @@ class BookingState {
     this.doctorName = '',
     this.specialty = '',
     this.doctorPhoto = '',
+    this.patientName = '',
+    this.patientPhoto = '',
   });
 
   List<DateTime> get days => List.generate(
@@ -61,6 +65,8 @@ class BookingState {
     String? doctorName,
     String? specialty,
     String? doctorPhoto,
+    String? patientName,
+    String? patientPhoto,
   }) {
     return BookingState(
       today: today,
@@ -75,6 +81,8 @@ class BookingState {
       doctorName: doctorName ?? this.doctorName,
       specialty: specialty ?? this.specialty,
       doctorPhoto: doctorPhoto ?? this.doctorPhoto,
+      patientName: patientName ?? this.patientName,
+      patientPhoto: patientPhoto ?? this.patientPhoto,
     );
   }
 }

@@ -5,6 +5,10 @@ abstract class EditPatientState {}
 
 class EditPatientInitial extends EditPatientState {}
 
+class EditPatientImagePickedState extends EditPatientState {}
+
+class EditPatientDatePickedState extends EditPatientState {}
+
 class EditPatientBloodGroupChangedState extends EditPatientState {
   final String selectedBloodGroup;
   EditPatientBloodGroupChangedState(this.selectedBloodGroup);

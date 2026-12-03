@@ -25,18 +25,17 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
     try {
       final user = _auth.currentUser;
       if (user == null) {
+        if (isClosed) return;
         emit(PatientHomeError('User is not logged in'));
         return;
       }
 
-      // 1. بيانات المريض
       final patientDoc = await _firestore
           .collection(FirebaseCollections.patients)
           .doc(user.uid)
           .get();
       final patientData = patientDoc.data() ?? <String, dynamic>{};
 
-      // 2. بيانات الطبيب
       final doctorsSnapshot = await _firestore
           .collection(FirebaseCollections.doctors)
           .limit(1)
@@ -49,7 +48,17 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
         isAvailable = doctorData['isAvailable'] == true;
       }
 
-      // 3. أقرب موعد قادم للمريض
+      bool hasUnreadNotifications = false;
+      try {
+        final unreadSnap = await _firestore
+            .collection(FirebaseCollections.notifications)
+            .where('patientId', isEqualTo: user.uid)
+            .where('isRead', isEqualTo: false)
+            .limit(1)
+            .get();
+        hasUnreadNotifications = unreadSnap.docs.isNotEmpty;
+      } catch (_) {}
+
       String? visitText;
       String? visitStatus;
 
@@ -66,7 +75,6 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
           final data = doc.data();
           final status = (data['status'] ?? '').toString().trim().toLowerCase();
 
-          // نستبعد المواعيد الملغية أو المنتهية
           if (status == 'cancelled' ||
               status == 'canceled' ||
               status == 'completed') {
@@ -74,7 +82,6 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
           }
 
           final parsedDate = _extractAppointmentDate(data);
-          // نحتفظ بالموعد لو تاريخه لسه جاي (أو لو التاريخ نص مش متحدد بس حالته confirmed/upcoming)
           if (parsedDate == null ||
               !parsedDate.isBefore(now.subtract(const Duration(minutes: 30)))) {
             validAppointments.add({...data, '_parsedDate': parsedDate});
@@ -82,7 +89,6 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
         }
 
         if (validAppointments.isNotEmpty) {
-          // ترتيب المواعيد من الأقرب للأبعد
           validAppointments.sort((a, b) {
             final DateTime? da = a['_parsedDate'] as DateTime?;
             final DateTime? db = b['_parsedDate'] as DateTime?;
@@ -93,24 +99,33 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
           });
 
           final nextAppt = validAppointments.first;
-          final rawStatus = (nextAppt['status'] ?? 'Confirmed').toString();
-          visitStatus = rawStatus.isNotEmpty
-              ? '${rawStatus[0].toUpperCase()}${rawStatus.substring(1)}'
-              : 'Confirmed';
+          final rawStatus =
+              (nextAppt['status'] ?? 'Confirmed').toString().trim();
+          if (rawStatus.toLowerCase() == 'in_consultation') {
+            visitStatus = 'In Consultation';
+          } else if (rawStatus.isNotEmpty) {
+            visitStatus =
+                '${rawStatus[0].toUpperCase()}${rawStatus.substring(1)}';
+          } else {
+            visitStatus = 'Confirmed';
+          }
 
           visitText = _formatVisitText(nextAppt);
         }
       }
 
+      if (isClosed) return;
       emit(
         PatientHomeLoaded(
           patientData: patientData,
           doctorData: doctorData,
           upcomingVisitText: visitText,
           upcomingVisitStatus: visitStatus,
+          hasUnreadNotifications: hasUnreadNotifications,
         ),
       );
     } catch (e) {
+      if (isClosed) return;
       emit(PatientHomeError(e.toString()));
     }
   }
@@ -132,17 +147,13 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
 
   String _formatVisitText(Map<String, dynamic> appt) {
     final parsed = appt['_parsedDate'] as DateTime?;
-    final rawTime = appt['time'] ?? appt['slot'];
+    final rawTime = appt['timeSlot'] ?? appt['time'] ?? appt['slot'];
 
     if (parsed != null) {
       final datePart =
           '${parsed.year}-${parsed.month.toString().padLeft(2, '0')}-${parsed.day.toString().padLeft(2, '0')}';
 
-      // لو الوقت متخزن في حقل منفصل (زي "10:30 AM") ومش جوه الـ Timestamp
-      if (rawTime is String &&
-          rawTime.trim().isNotEmpty &&
-          parsed.hour == 0 &&
-          parsed.minute == 0) {
+      if (rawTime is String && rawTime.trim().isNotEmpty) {
         return '$datePart • ${rawTime.trim()}';
       }
 

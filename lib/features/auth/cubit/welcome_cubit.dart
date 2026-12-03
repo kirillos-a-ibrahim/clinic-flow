@@ -1,8 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+
+import '../../../core/constants/firebase_collections.dart';
 import '../../../core/utils/validators.dart';
 
 part 'welcome_state.dart';
@@ -38,12 +41,36 @@ class WelcomeCubit extends Cubit<WelcomeState> {
       );
 
       final uid = credential.user!.uid;
-      final doctorDoc = await FirebaseFirestore.instance
-          .collection('doctors')
+      final firestore = FirebaseFirestore.instance;
+      final doctorDoc = await firestore
+          .collection(FirebaseCollections.doctors)
           .doc(uid)
           .get();
 
-      emit(WelcomeLoginSuccessState(doctorDoc.exists));
+      if (isClosed) return;
+      if (doctorDoc.exists) {
+        emit(WelcomeLoginSuccessState(true));
+        return;
+      }
+
+      final patientDoc = await firestore
+          .collection(FirebaseCollections.patients)
+          .doc(uid)
+          .get();
+
+      if (isClosed) return;
+      if (patientDoc.exists) {
+        emit(WelcomeLoginSuccessState(false));
+        return;
+      }
+
+      await FirebaseAuth.instance.signOut();
+      if (isClosed) return;
+      emit(
+        WelcomeErrorState(
+          'No account profile found. Please register a new account.',
+        ),
+      );
     } on FirebaseAuthException catch (e) {
       String message = 'Login failed, please try again.';
       if (e.code == 'user-not-found' ||
@@ -53,9 +80,12 @@ class WelcomeCubit extends Cubit<WelcomeState> {
       } else if (e.code == 'invalid-email') {
         message = 'Please enter a valid email.';
       }
-      emit(WelcomeErrorState(message));
-    } catch (_) {
-      emit(WelcomeErrorState('Something went wrong, check your connection.'));
+      if (!isClosed) emit(WelcomeErrorState(message));
+    } catch (e) {
+      debugPrint('Login error: $e');
+      if (!isClosed) {
+        emit(WelcomeErrorState('Something went wrong, check your connection.'));
+      }
     }
   }
 
@@ -66,7 +96,7 @@ class WelcomeCubit extends Cubit<WelcomeState> {
       final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
 
       if (googleUser == null) {
-        emit(WelcomeInitial());
+        if (!isClosed) emit(WelcomeInitial());
         return;
       }
 
@@ -81,48 +111,81 @@ class WelcomeCubit extends Cubit<WelcomeState> {
       final UserCredential userCredential =
           await FirebaseAuth.instance.signInWithCredential(credential);
 
-      final uid = userCredential.user!.uid;
-      final firestore = FirebaseFirestore.instance;
+      final user = userCredential.user;
+      if (user == null) {
+        if (!isClosed) {
+          emit(WelcomeErrorState('Google sign-in failed, please try again.'));
+        }
+        return;
+      }
 
-      final doctorDoc = await firestore.collection('doctors').doc(uid).get();
+      final firestore = FirebaseFirestore.instance;
+      final doctorDoc = await firestore
+          .collection(FirebaseCollections.doctors)
+          .doc(user.uid)
+          .get();
+
+      if (isClosed) return;
       if (doctorDoc.exists) {
         emit(WelcomeLoginSuccessState(true));
         return;
       }
 
-      final patientDoc = await firestore.collection('patients').doc(uid).get();
+      final patientRef =
+          firestore.collection(FirebaseCollections.patients).doc(user.uid);
+      final patientDoc = await patientRef.get();
+
+      if (isClosed) return;
       if (patientDoc.exists) {
         emit(WelcomeLoginSuccessState(false));
         return;
       }
 
-      final user = userCredential.user;
-      if (user != null) {
-        try {
-          await user.delete();
-        } catch (_) {
-          await FirebaseAuth.instance.signOut();
-        }
-      }
+      await patientRef.set({
+        'uid': user.uid,
+        'role': 'patient',
+        'fullName':
+            (user.displayName != null && user.displayName!.trim().isNotEmpty)
+                ? user.displayName!.trim()
+                : 'Patient',
+        'email': user.email ?? '',
+        'photoUrl': user.photoURL ?? '',
+        'dateOfBirth': '',
+        'phoneNumber': '',
+        'bloodGroup': '',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
 
-      await GoogleSignIn().signOut();
-      emit(
-        WelcomeErrorState(
-          'No account found for this Google email. Please create an account first.',
-        ),
-      );
+      if (!isClosed) {
+        emit(WelcomeLoginSuccessState(false));
+      }
     } on FirebaseAuthException catch (e) {
-      emit(
-        WelcomeErrorState(
-          e.message ?? 'Google sign-in failed, please try again.',
-        ),
-      );
-    } catch (_) {
-      emit(
-        WelcomeErrorState(
-          'Something went wrong with Google sign-in, check your connection.',
-        ),
-      );
+      debugPrint('Google sign-in FirebaseAuthException: ${e.code} - ${e.message}');
+      if (!isClosed) {
+        emit(
+          WelcomeErrorState(
+            e.message ?? 'Google sign-in failed, please try again.',
+          ),
+        );
+      }
+    } on PlatformException catch (e) {
+      debugPrint('Google sign-in PlatformException: ${e.code} - ${e.message}');
+      if (!isClosed) {
+        emit(
+          WelcomeErrorState(
+            'Google sign-in failed (${e.code}). Please try again.',
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('Google sign-in error: $e');
+      if (!isClosed) {
+        emit(
+          WelcomeErrorState(
+            'Something went wrong with Google sign-in, check your connection.',
+          ),
+        );
+      }
     }
   }
 

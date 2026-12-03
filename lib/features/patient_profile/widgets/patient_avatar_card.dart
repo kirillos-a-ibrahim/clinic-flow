@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 
 class PatientAvatarCard extends StatelessWidget {
   final String? fullName;
@@ -30,7 +30,6 @@ class PatientAvatarCard extends StatelessWidget {
     final displayBlood = (bloodGroup != null && bloodGroup!.trim().isNotEmpty)
         ? 'Blood Type: ${bloodGroup!.trim()}'
         : 'Blood Type: --';
-    final hasNetworkPhoto = photoUrl != null && photoUrl!.trim().isNotEmpty;
 
     return Container(
       width: double.infinity,
@@ -61,27 +60,12 @@ class PatientAvatarCard extends StatelessWidget {
                 width: 2.w,
               ),
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(50.r),
-              child: hasNetworkPhoto
-                  ? Image.network(
-                      photoUrl!.trim(),
-                      width: 80.r,
-                      height: 80.r,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Image.asset(
-                        AppAssets.patientAnnaSmith,
-                        width: 80.r,
-                        height: 80.r,
-                        fit: BoxFit.cover,
-                      ),
-                    )
-                  : Image.asset(
-                      AppAssets.patientAnnaSmith,
-                      width: 80.r,
-                      height: 80.r,
-                      fit: BoxFit.cover,
-                    ),
+            child: ProfileAvatarImage(
+              imageUrl: photoUrl,
+              fullName: fullName,
+              width: 80.r,
+              height: 80.r,
+              fontSize: 24.sp,
             ),
           ),
           SizedBox(height: 12.h),

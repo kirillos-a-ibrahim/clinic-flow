@@ -33,9 +33,13 @@ class DoctorQueueScreen extends StatelessWidget {
                     final doctorName = state is RecordsDirectoryLoaded
                         ? state.doctorName
                         : 'Doctor';
+                    final doctorPhotoUrl = state is RecordsDirectoryLoaded
+                        ? state.doctorPhotoUrl
+                        : null;
                     return DoctorHeaderAppBar(
                       subtitle: '$doctorName • Patient Queue',
-                      avatarPath: AppAssets.doctorJaneAvatar,
+                      doctorName: doctorName,
+                      avatarPath: doctorPhotoUrl,
                       logoPath: AppAssets.clinicFlowLogo,
                     );
                   },
@@ -50,9 +54,26 @@ class DoctorQueueScreen extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: 4.h),
-                Text(
-                  DateFormatter.fullDate(DateTime.now()),
-                  style: AppTextStyles.headlineMedium,
+                BlocBuilder<RecordsDirectoryCubit, RecordsDirectoryState>(
+                  builder: (context, state) {
+                    final cubit = context.read<RecordsDirectoryCubit>();
+                    final selectedDate = state is RecordsDirectoryLoaded
+                        ? state.selectedQueueDate
+                        : cubit.selectedQueueDate;
+
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            DateFormatter.fullDate(selectedDate),
+                            style: AppTextStyles.headlineMedium,
+                          ),
+                        ),
+                        SizedBox(width: 8.w),
+                        _buildDateFilterPill(context, cubit, selectedDate),
+                      ],
+                    );
+                  },
                 ),
                 SizedBox(height: 20.h),
                 BlocBuilder<RecordsDirectoryCubit, RecordsDirectoryState>(
@@ -227,5 +248,114 @@ class DoctorQueueScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _buildDateFilterPill(
+    BuildContext context,
+    RecordsDirectoryCubit cubit,
+    DateTime selectedDate,
+  ) {
+    return Material(
+      color: AppColors.surfaceWhite,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20.r),
+        side: BorderSide(
+          color: AppColors.surfaceGrayBlue,
+          width: 1.5.w,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildPillButton(
+            icon: Icons.chevron_left,
+            color: AppColors.textSecondary,
+            onTap: () => cubit.selectQueueDate(
+              selectedDate.subtract(const Duration(days: 1)),
+            ),
+          ),
+          Container(
+            width: 1.w,
+            height: 16.h,
+            color: AppColors.surfaceGrayBlue,
+          ),
+          _buildPillButton(
+            icon: Icons.calendar_today_outlined,
+            color: AppColors.primary,
+            size: 15.sp,
+            onTap: () => _pickQueueDate(context, cubit, selectedDate),
+          ),
+          Container(
+            width: 1.w,
+            height: 16.h,
+            color: AppColors.surfaceGrayBlue,
+          ),
+          _buildPillButton(
+            icon: Icons.chevron_right,
+            color: AppColors.textSecondary,
+            onTap: () => cubit.selectQueueDate(
+              selectedDate.add(const Duration(days: 1)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPillButton({
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+    double? size,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+        child: Icon(
+          icon,
+          size: size ?? 18.sp,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickQueueDate(
+    BuildContext context,
+    RecordsDirectoryCubit cubit,
+    DateTime selectedDate,
+  ) async {
+    final now = DateTime.now();
+    final firstDate = DateTime(now.year - 2);
+    final lastDate = DateTime(now.year + 2);
+    final safeInitial = selectedDate.isBefore(firstDate)
+        ? firstDate
+        : (selectedDate.isAfter(lastDate) ? lastDate : selectedDate);
+
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: safeInitial,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppColors.primary,
+              onPrimary: AppColors.surfaceWhite,
+              surface: AppColors.surfaceWhite,
+              onSurface: AppColors.textPrimary,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null && context.mounted) {
+      cubit.selectQueueDate(picked);
+    }
   }
 }

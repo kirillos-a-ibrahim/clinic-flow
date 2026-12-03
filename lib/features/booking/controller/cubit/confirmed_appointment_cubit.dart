@@ -7,8 +7,8 @@ import 'confirmed_appointment_state.dart';
 class ConfirmedAppointmentCubit extends Cubit<ConfirmedAppointmentState> {
   ConfirmedAppointmentCubit() : super(const ConfirmedAppointmentState());
 
-  // نفس القيم اللي شاشة Doctor Queue وBookingCubit بيستخدموها.
   static const String _statusBooked = 'waiting';
+  static const String _statusInConsultation = 'in_consultation';
   static const String _statusCancelled = 'cancelled';
 
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -17,7 +17,6 @@ class ConfirmedAppointmentCubit extends Cubit<ConfirmedAppointmentState> {
     if (!isClosed) emit(s);
   }
 
-  /// بيجيب أقرب حجز جاي للمريض الحالي.
   Future<void> load() async {
     _emitSafe(state.copyWith(
       status: ConfirmedStatus.loading,
@@ -34,11 +33,35 @@ class ConfirmedAppointmentCubit extends Cubit<ConfirmedAppointmentState> {
         return;
       }
 
-      final snap = await _firestore
-          .collection(FirebaseCollections.appointments)
-          .where('patientId', isEqualTo: user.uid)
-          .where('status', isEqualTo: _statusBooked)
-          .get();
+      final results = await Future.wait<dynamic>([
+        _firestore
+            .collection(FirebaseCollections.appointments)
+            .where('patientId', isEqualTo: user.uid)
+            .where('status', whereIn: [_statusBooked, _statusInConsultation])
+            .get(),
+        _firestore
+            .collection(FirebaseCollections.patients)
+            .doc(user.uid)
+            .get(),
+      ]);
+
+      bool hasUnreadNotifications = false;
+      try {
+        final unreadSnap = await _firestore
+            .collection(FirebaseCollections.notifications)
+            .where('patientId', isEqualTo: user.uid)
+            .where('isRead', isEqualTo: false)
+            .limit(1)
+            .get();
+        hasUnreadNotifications = unreadSnap.docs.isNotEmpty;
+      } catch (_) {}
+
+      final snap = results[0] as QuerySnapshot<Map<String, dynamic>>;
+      final patientDoc = results[1] as DocumentSnapshot<Map<String, dynamic>>;
+      final p = patientDoc.data();
+      final patientName =
+          (p?['fullName'] ?? user.displayName ?? '').toString().trim();
+      final patientPhoto = (p?['photoUrl'] ?? '').toString().trim();
 
       final now = DateTime.now();
       final startOfToday = DateTime(now.year, now.month, now.day);
@@ -57,6 +80,9 @@ class ConfirmedAppointmentCubit extends Cubit<ConfirmedAppointmentState> {
         _emitSafe(state.copyWith(
           status: ConfirmedStatus.empty,
           clearAppointment: true,
+          patientName: patientName,
+          patientPhoto: patientPhoto,
+          hasUnreadNotifications: hasUnreadNotifications,
         ));
         return;
       }
@@ -64,23 +90,31 @@ class ConfirmedAppointmentCubit extends Cubit<ConfirmedAppointmentState> {
       final first = upcoming.first;
       final data = first.data();
 
-      // التخصص مش متخزن في الحجز، فبنجيبه من بيانات الدكتور.
       var specialty = '';
+      var doctorPhoto = '';
       final doctorId = data['doctorId'];
       if (doctorId is String && doctorId.isNotEmpty) {
         final doctorDoc = await _firestore
             .collection(FirebaseCollections.doctors)
             .doc(doctorId)
             .get();
-        specialty = (doctorDoc.data()?['specialty'] ?? '').toString();
+        final d = doctorDoc.data();
+        specialty = (d?['specialty'] ?? '').toString();
+        doctorPhoto =
+            (d?['photoUrl'] ?? d?['imageUrl'] ?? '').toString().trim();
       }
 
       _emitSafe(state.copyWith(
         status: ConfirmedStatus.loaded,
+        patientName: patientName,
+        patientPhoto: patientPhoto,
+        hasUnreadNotifications: hasUnreadNotifications,
         appointment: AppointmentInfo(
           id: first.id,
           doctorName: (data['doctorName'] ?? '').toString(),
           specialty: specialty,
+          doctorPhoto: doctorPhoto,
+          status: (data['status'] ?? _statusBooked).toString(),
           time: (data['appointmentTime'] as Timestamp).toDate(),
         ),
       ));

@@ -5,11 +5,6 @@ abstract class RegisterState {}
 
 class RegisterInitial extends RegisterState {}
 
-class RegisterRoleChangedState extends RegisterState {
-  final bool isPatient;
-  RegisterRoleChangedState(this.isPatient);
-}
-
 class RegisterDatePickedState extends RegisterState {}
 
 class RegisterPhoneVerificationState extends RegisterState {

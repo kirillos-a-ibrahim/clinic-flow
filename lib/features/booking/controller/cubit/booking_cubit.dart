@@ -78,11 +78,27 @@ class BookingCubit extends Cubit<BookingState> {
       (data['photoUrl'] ?? data['imageUrl'] ?? data['avatarUrl'] ?? '')
           .toString();
 
+      var patientName = '';
+      var patientPhoto = '';
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        final patientDoc = await _firestore
+            .collection(FirebaseCollections.patients)
+            .doc(user.uid)
+            .get();
+        final p = patientDoc.data();
+        patientName =
+            (p?['fullName'] ?? user.displayName ?? '').toString().trim();
+        patientPhoto = (p?['photoUrl'] ?? '').toString().trim();
+      }
+
       _emitSafe(state.copyWith(
         doctorId: doc.id,
         doctorName: (data['fullName'] ?? '').toString(),
         specialty: (data['specialty'] ?? '').toString(),
         doctorPhoto: photo,
+        patientName: patientName,
+        patientPhoto: patientPhoto,
       ));
       await _loadSlots(state.selectedDate);
     } catch (_) {
@@ -147,12 +163,12 @@ class BookingCubit extends Cubit<BookingState> {
   // ---------- اختيارات المستخدم ----------
 
   void selectDate(DateTime date) {
-    emit(state.copyWith(selectedDate: date, clearSlot: true));
+    _emitSafe(state.copyWith(selectedDate: date, clearSlot: true));
     _loadSlots(date);
   }
 
   void selectSlot(DateTime time) {
-    emit(state.copyWith(selectedSlot: time));
+    _emitSafe(state.copyWith(selectedSlot: time));
   }
 
   void nextWeek() => _shiftWindow(BookingState.visibleDays);
@@ -165,7 +181,7 @@ class BookingCubit extends Cubit<BookingState> {
     final w = state.windowStart;
     var newStart = DateTime(w.year, w.month, w.day + days);
     if (newStart.isBefore(state.today)) newStart = state.today;
-    emit(state.copyWith(
+    _emitSafe(state.copyWith(
       windowStart: newStart,
       selectedDate: newStart,
       clearSlot: true,

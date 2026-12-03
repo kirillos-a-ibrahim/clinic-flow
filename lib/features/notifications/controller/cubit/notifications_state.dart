@@ -7,20 +7,22 @@ class NotificationModel {
   final NotificationType type;
   final String tag;
   final String title;
+  final String body;
   final DateTime createdAt;
-  final DateTime? slotTime; // للـ waitlist بس
-  final String? location; // للـ live queue بس (مثلاً Suite 4B)
+  final DateTime? slotTime;
+  final String? location;
   final bool isRead;
 
   final String doctorId;
   final String doctorName;
-  final String? appointmentId; // الحجز المرتبط بالإشعار
+  final String? appointmentId;
 
   const NotificationModel({
     required this.id,
     required this.type,
     required this.tag,
     required this.title,
+    this.body = '',
     required this.createdAt,
     this.slotTime,
     this.location,
@@ -36,6 +38,7 @@ class NotificationModel {
       type: type,
       tag: tag,
       title: title,
+      body: body,
       createdAt: createdAt,
       slotTime: slotTime,
       location: location,
@@ -52,12 +55,16 @@ class NotificationsState {
   final NotificationFilter filter;
   final bool isLoading;
   final String? errorMessage;
+  final String patientName;
+  final String patientPhoto;
 
   const NotificationsState({
     required this.items,
     required this.filter,
     this.isLoading = false,
     this.errorMessage,
+    this.patientName = '',
+    this.patientPhoto = '',
   });
 
   static bool _matches(NotificationFilter f, NotificationType t) {
@@ -88,12 +95,16 @@ class NotificationsState {
     bool? isLoading,
     String? errorMessage,
     bool clearError = false,
+    String? patientName,
+    String? patientPhoto,
   }) {
     return NotificationsState(
       items: items ?? this.items,
       filter: filter ?? this.filter,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      patientName: patientName ?? this.patientName,
+      patientPhoto: patientPhoto ?? this.patientPhoto,
     );
   }
 }

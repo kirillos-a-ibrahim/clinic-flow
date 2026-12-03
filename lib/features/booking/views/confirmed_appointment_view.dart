@@ -5,6 +5,7 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 import '../../patient_home/widgets/patient_nav_bar.dart';
 import '../controller/cubit/confirmed_appointment_cubit.dart';
 import '../controller/cubit/confirmed_appointment_state.dart';
@@ -29,8 +30,14 @@ class ConfirmedAppointmentView extends StatelessWidget {
     this.clinicAddress = 'ClinicFlow Central Tower, Level 4',
   });
 
-  void _openNotifications(BuildContext context) {
-    Navigator.pushNamed(context, AppRoutes.patientNotifications);
+  Future<void> _openNotifications(
+    BuildContext context,
+    ConfirmedAppointmentCubit cubit,
+  ) async {
+    await Navigator.pushNamed(context, AppRoutes.patientNotifications);
+    if (context.mounted) {
+      cubit.load();
+    }
   }
 
   void _onNavTap(BuildContext context, int index) {
@@ -202,14 +209,14 @@ class ConfirmedAppointmentView extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const _ConfirmedBadge(),
+                    _ConfirmedBadge(status: appointment.status),
                   ],
                 ),
                 const SizedBox(height: 20),
                 AppointmentDetailsCard(
                   doctorName: appointment.doctorName,
                   specialty: appointment.specialty,
-                  doctorImage: AppAssets.doctorJaneAvatar,
+                  doctorImage: appointment.doctorPhoto,
                   appointmentTime: appointment.time,
                   clinicAddress: clinicAddress,
                   locationDetails: location,
@@ -304,46 +311,58 @@ class ConfirmedAppointmentView extends StatelessWidget {
         ],
       ),
       actions: [
-        GestureDetector(
-          onTap: () => _openNotifications(context),
-          behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(Icons.notifications_none,
-                    size: 28, color: AppColors.textPrimary),
-                Positioned(
-                  top: 0,
-                  right: 2,
-                  child: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: const BoxDecoration(
-                      color: AppColors.error,
-                      shape: BoxShape.circle,
+        BlocBuilder<ConfirmedAppointmentCubit, ConfirmedAppointmentState>(
+          builder: (context, state) {
+            final cubit = context.read<ConfirmedAppointmentCubit>();
+            return GestureDetector(
+              onTap: () => _openNotifications(context, cubit),
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Icon(
+                      Icons.notifications_none,
+                      size: 28,
+                      color: AppColors.textPrimary,
                     ),
-                  ),
+                    if (state.hasUnreadNotifications)
+                      Positioned(
+                        top: 0,
+                        right: 2,
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: const BoxDecoration(
+                            color: AppColors.error,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
         const SizedBox(width: 8),
         Padding(
           padding: const EdgeInsets.only(right: 24),
-          child: ClipOval(
-            child: Image.asset(
-              AppAssets.patientAnnaSmith,
-              width: 46,
-              height: 46,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const CircleAvatar(
-                radius: 23,
-                backgroundColor: AppColors.surfaceGrayBlue,
-                child: Icon(Icons.person, color: AppColors.primaryMedium),
-              ),
+          child: GestureDetector(
+            onTap: () =>
+                Navigator.pushNamed(context, AppRoutes.patientProfile),
+            child: BlocBuilder<ConfirmedAppointmentCubit,
+                ConfirmedAppointmentState>(
+              builder: (context, state) {
+                return ProfileAvatarImage(
+                  imageUrl: state.patientPhoto,
+                  fullName: state.patientName,
+                  width: 46,
+                  height: 46,
+                  fontSize: 15,
+                );
+              },
             ),
           ),
         ),
@@ -399,10 +418,14 @@ class _MessageView extends StatelessWidget {
 }
 
 class _ConfirmedBadge extends StatelessWidget {
-  const _ConfirmedBadge();
+  final String status;
+
+  const _ConfirmedBadge({required this.status});
 
   @override
   Widget build(BuildContext context) {
+    final isInConsultation = status.toLowerCase() == 'in_consultation';
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
@@ -415,14 +438,15 @@ class _ConfirmedBadge extends StatelessWidget {
           Container(
             width: 10,
             height: 10,
-            decoration: const BoxDecoration(
-              color: AppColors.primaryLight,
+            decoration: BoxDecoration(
+              color:
+                  isInConsultation ? AppColors.success : AppColors.primaryLight,
               shape: BoxShape.circle,
             ),
           ),
           const SizedBox(width: 8),
           Text(
-            'Confirmed',
+            isInConsultation ? 'In Consultation' : 'Confirmed',
             style: AppTextStyles.titleMedium
                 .copyWith(color: AppColors.primaryMedium),
           ),

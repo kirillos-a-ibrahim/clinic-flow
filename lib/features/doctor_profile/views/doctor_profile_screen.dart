@@ -119,7 +119,7 @@ class DoctorProfileScreen extends StatelessWidget {
                                         ],
                                       ),
                                       Text(
-                                        '$fullName • Patient Queue',
+                                        '$fullName • Doctor Profile',
                                         style: AppTextStyles.caption.copyWith(
                                           color: AppColors.textSecondary,
                                         ),

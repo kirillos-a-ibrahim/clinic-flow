@@ -7,6 +7,7 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 import '../controller/cubit/prescription_state.dart';
 
 class WritePrescriptionScreen extends StatelessWidget {
@@ -61,23 +62,31 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
     super.dispose();
   }
 
-  // إرسال الروشتة
-  void _sendPrescription() {
-    // لو الخانة فاضية مفيش حاجة تتبعت
+  Future<void> _sendPrescription() async {
     if (_controller.text.trim().isEmpty) {
       return;
     }
 
-    // الكيوبت هو اللي بيقسم السطور وبيضيفها للقائمة
-    context.read<PrescriptionCubit>().sendPrescription(_controller.text);
+    try {
+      await context.read<PrescriptionCubit>().sendPrescription(
+            _controller.text,
+          );
+      if (!mounted) return;
 
-    _controller.clear();
+      _controller.clear();
+      _focusNode.unfocus();
 
-    _focusNode.unfocus();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Prescription sent to patient')),
+      );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Prescription sent to patient')),
-    );
+      Navigator.pop(context);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to send prescription')),
+      );
+    }
   }
 
   // إضافة اقتراح إلى النص
@@ -162,61 +171,61 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 16),
-
-          child: CircleAvatar(
-            radius: 18,
-            backgroundColor: AppColors.roleSwitcherBg,
-            backgroundImage: AssetImage(AppAssets.doctorJaneAvatar),
+          child: BlocBuilder<PrescriptionCubit, PrescriptionState>(
+            builder: (context, state) {
+              return ProfileAvatarImage(
+                imageUrl: state.doctorPhotoUrl,
+                fullName: state.doctorName,
+                width: 36,
+                height: 36,
+                fontSize: 13,
+              );
+            },
           ),
         ),
       ],
     );
   }
 
-  //
   Widget _buildPatientInfo() {
     return Padding(
       padding: const EdgeInsets.all(16),
-
-      child: Row(
-        children: [
-          // الصورة بتاعت المريض وحالة الحساب بتاعه
-          Stack(
+      child: BlocBuilder<PrescriptionCubit, PrescriptionState>(
+        builder: (context, state) {
+          return Row(
             children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: AppColors.surfaceGrayBlue,
-                backgroundImage: AssetImage(AppAssets.patientAnnaSmith),
-              ),
-              Positioned(
-                bottom: 0,
-                right: 0,
-                child: Container(
-                  width: 11,
-                  height: 11,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryMedium,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.scaffoldBackground,
-                      width: 2,
+              Stack(
+                children: [
+                  ProfileAvatarImage(
+                    imageUrl: state.patientPhotoUrl,
+                    fullName: state.patientName,
+                    width: 44,
+                    height: 44,
+                    fontSize: 15,
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: Container(
+                      width: 11,
+                      height: 11,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryMedium,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.scaffoldBackground,
+                          width: 2,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
-
-          const SizedBox(width: 12),
-
-          // اسم المريض وبياناته
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-
-            children: [
-              BlocBuilder<PrescriptionCubit, PrescriptionState>(
-                builder: (context, state) {
-                  return Row(
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
                       Text(state.patientName, style: AppTextStyles.titleLarge),
                       const SizedBox(width: 6),
@@ -225,32 +234,31 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
                         style: AppTextStyles.bodySmall,
                       ),
                     ],
-                  );
-                },
-              ),
-              const SizedBox(height: 2),
-
-              Row(
-                children: [
-                  const Icon(
-                    Icons.verified_user_outlined,
-                    size: 14,
-                    color: AppColors.primaryMedium,
                   ),
-
-                  const SizedBox(width: 4),
-
-                  Text(
-                    'Active Record • No allergies',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.primaryMedium,
-                    ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.verified_user_outlined,
+                        size: 14,
+                        color: AppColors.primaryMedium,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        state.patientBloodGroup.isNotEmpty
+                            ? 'Active Record • Blood ${state.patientBloodGroup}'
+                            : 'Active Record',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.primaryMedium,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -300,7 +308,11 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
 
               const Spacer(),
 
-              Text('Dr. Jane Smith', style: AppTextStyles.bodySmall),
+              BlocBuilder<PrescriptionCubit, PrescriptionState>(
+                builder: (context, state) {
+                  return Text(state.doctorName, style: AppTextStyles.bodySmall);
+                },
+              ),
             ],
           ),
 

@@ -20,7 +20,6 @@ import '../../features/prescriptions_uploads/screens/write_prescription_screen.d
 import '../../features/records/data/models/patient.dart';
 import '../../features/records/views/active_consultation_screen.dart';
 import '../../features/splash/splash_screen.dart';
-import '../constants/app_assets.dart';
 import 'app_routes.dart';
 
 class AppRouter {
@@ -83,31 +82,12 @@ class AppRouter {
       case AppRoutes.activeConsultation:
         final patient = settings.arguments is Patient
             ? settings.arguments as Patient
-            : Patient(
-                id: '1',
-                code: 'CF-1024',
-                name: 'Anna Smith',
-                age: 32,
-                gender: 'Female',
-                bloodType: 'A+',
-                avatarUrl: AppAssets.patientAnnaSmith,
-                isActiveConsultation: true,
-                consultationRoom: 'Suite 4B',
-                isCoverageVerified: true,
-                prescriptions: [
-                  Prescription(
-                    id: 'p1',
-                    medicationName: 'Amoxicillin 500mg',
-                    date: DateTime(2026, 5, 14),
-                  ),
-                ],
-                labReports: [
-                  LabReport(
-                    id: 'l1',
-                    title: 'Complete Blood Count (CBC)',
-                    date: DateTime(2026, 5, 10),
-                  ),
-                ],
+            : const Patient(
+                id: '',
+                code: '',
+                name: 'Patient',
+                age: 0,
+                bloodType: '--',
               );
         return MaterialPageRoute(
           builder: (_) => ActiveConsultationScreen(patient: patient),
@@ -115,7 +95,8 @@ class AppRouter {
       case AppRoutes.patientRecordsUploads:
         return MaterialPageRoute(builder: (_) => const RecordsScreen());
       case AppRoutes.writePrescription:
-        final patientId = settings.arguments as String;
+        final patientId =
+            settings.arguments is String ? settings.arguments as String : '';
 
         return MaterialPageRoute(
           builder: (_) => WritePrescriptionScreen(patientId: patientId),

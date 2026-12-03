@@ -1,4 +1,4 @@
-import 'package:clinicflow/features/records/data/models/records_repository.dart';
+import 'package:clinicflow/features/records/data/records_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../data/models/patient.dart';

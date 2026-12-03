@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/profile_avatar_image.dart';
 
 class NextPatientHeroCard extends StatelessWidget {
   final String patientName;
@@ -26,13 +27,6 @@ class NextPatientHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final parts = patientName.trim().split(RegExp(r'\s+'));
-    final initials = parts.isEmpty || parts.first.isEmpty
-        ? '?'
-        : parts.length == 1
-            ? parts.first[0].toUpperCase()
-            : (parts.first[0] + parts.last[0]).toUpperCase();
-
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(20.w),
@@ -100,28 +94,13 @@ class NextPatientHeroCard extends StatelessWidget {
           SizedBox(height: 16.h),
           Row(
             children: [
-              ClipRRect(
+              ProfileAvatarImage(
+                imageUrl: avatarPath,
+                fullName: patientName,
+                width: 58.w,
+                height: 58.h,
                 borderRadius: BorderRadius.circular(16.r),
-                child: avatarPath != null && avatarPath!.isNotEmpty
-                    ? Image.asset(
-                        avatarPath!,
-                        width: 58.w,
-                        height: 58.h,
-                        fit: BoxFit.cover,
-                      )
-                    : Container(
-                        width: 58.w,
-                        height: 58.h,
-                        color: AppColors.roleSwitcherBg,
-                        alignment: Alignment.center,
-                        child: Text(
-                          initials,
-                          style: AppTextStyles.titleLarge.copyWith(
-                            color: AppColors.primaryMedium,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
+                fontSize: 18.sp,
               ),
               SizedBox(width: 14.w),
               Expanded(

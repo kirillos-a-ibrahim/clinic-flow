@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 
 class DoctorCard extends StatelessWidget {
   final bool isAvailable;
@@ -43,7 +43,6 @@ class DoctorCard extends StatelessWidget {
         (workingHours != null && workingHours!.trim().isNotEmpty)
         ? workingHours!.trim()
         : 'Mon – Fri: 8:00 AM – 6:00 PM • Sat: 9:00 AM – 1:00 PM';
-    final hasPhoto = photoUrl != null && photoUrl!.trim().isNotEmpty;
 
     return Container(
       padding: EdgeInsets.all(16.r),
@@ -70,27 +69,13 @@ class DoctorCard extends StatelessWidget {
             children: [
               Stack(
                 children: [
-                  ClipRRect(
+                  ProfileAvatarImage(
+                    imageUrl: photoUrl,
+                    fullName: displayName,
+                    width: 64.r,
+                    height: 64.r,
                     borderRadius: BorderRadius.circular(16.r),
-                    child: hasPhoto
-                        ? Image.network(
-                            photoUrl!.trim(),
-                            width: 64.r,
-                            height: 64.r,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Image.asset(
-                              AppAssets.doctorJaneAvatar,
-                              width: 64.r,
-                              height: 64.r,
-                              fit: BoxFit.cover,
-                            ),
-                          )
-                        : Image.asset(
-                            AppAssets.doctorJaneAvatar,
-                            width: 64.r,
-                            height: 64.r,
-                            fit: BoxFit.cover,
-                          ),
+                    fontSize: 20.sp,
                   ),
                   Positioned(
                     bottom: 0,

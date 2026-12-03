@@ -22,10 +22,13 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
   List<Map<String, dynamic>> _allPatients = [];
   List<Map<String, dynamic>> _queuePatients = [];
   Map<String, dynamic>? _currentHeroPatient;
+  Map<String, String> _patientAvatars = {};
   List<String> _inConsultationIds = [];
   String _doctorName = 'Doctor';
+  String? _doctorPhotoUrl;
   String _searchQuery = '';
   bool _isCallingNext = false;
+  DateTime selectedQueueDate = DateTime.now();
 
   Future<void> getPatients() async {
     final user = _auth.currentUser;
@@ -37,7 +40,7 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
     emit(RecordsDirectoryLoading());
 
     try {
-      await _loadDoctorName(user.uid);
+      await _loadDoctorInfo(user.uid);
 
       final results = await Future.wait([
         _firestore.collection(FirebaseCollections.patients).get(),
@@ -63,8 +66,10 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
         RecordsDirectoryLoaded(
           _filterPatients(_searchQuery),
           doctorName: _doctorName,
+          doctorPhotoUrl: _doctorPhotoUrl,
           currentNextPatient: _currentHeroPatient,
           queuePatients: List.from(_queuePatients),
+          selectedQueueDate: selectedQueueDate,
         ),
       );
 
@@ -81,8 +86,10 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
                 RecordsDirectoryLoaded(
                   _filterPatients(_searchQuery),
                   doctorName: _doctorName,
+                  doctorPhotoUrl: _doctorPhotoUrl,
                   currentNextPatient: _currentHeroPatient,
                   queuePatients: List.from(_queuePatients),
+                  selectedQueueDate: selectedQueueDate,
                 ),
               );
             },
@@ -102,25 +109,66 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
     emit(RecordsDirectoryLoading());
 
     try {
-      await _loadDoctorName(user.uid);
+      await Future.wait([
+        _loadDoctorInfo(user.uid),
+        _loadPatientAvatars(),
+      ]);
 
-      await _queueSubscription?.cancel();
-      _queueSubscription = _firestore
-          .collection(FirebaseCollections.appointments)
-          .where('doctorId', isEqualTo: user.uid)
-          .where('dateKey', isEqualTo: _todayKey())
-          .snapshots()
-          .listen(
-            (snapshot) {
-              _handleQueueSnapshot(snapshot.docs);
-            },
-            onError: (error) {
-              emit(RecordsDirectoryError('Failed to load queue: $error'));
-            },
-          );
+      await _resubscribeQueue(user.uid);
     } catch (e) {
       emit(RecordsDirectoryError('Failed to load queue: $e'));
     }
+  }
+
+  void selectQueueDate(DateTime date) {
+    selectedQueueDate = DateTime(date.year, date.month, date.day);
+
+    final user = _auth.currentUser;
+    if (user == null) {
+      emit(RecordsDirectoryError('Please sign in to view the queue.'));
+      return;
+    }
+
+    _inConsultationIds = [];
+    _currentHeroPatient = null;
+    _queuePatients = [];
+
+    emit(
+      RecordsDirectoryLoaded(
+        _allPatients,
+        doctorName: _doctorName,
+        doctorPhotoUrl: _doctorPhotoUrl,
+        currentNextPatient: null,
+        queuePatients: const [],
+        selectedQueueDate: selectedQueueDate,
+      ),
+    );
+
+    _resubscribeQueue(user.uid);
+  }
+
+  Future<void> _resubscribeQueue(String uid) async {
+    final targetDateKey = _dateKeyFor(selectedQueueDate);
+    await _queueSubscription?.cancel();
+    if (isClosed || targetDateKey != _dateKeyFor(selectedQueueDate)) return;
+
+    _queueSubscription = _firestore
+        .collection(FirebaseCollections.appointments)
+        .where('doctorId', isEqualTo: uid)
+        .where('dateKey', isEqualTo: targetDateKey)
+        .snapshots()
+        .listen(
+          (snapshot) {
+            if (!isClosed && targetDateKey == _dateKeyFor(selectedQueueDate)) {
+              _handleQueueSnapshot(snapshot.docs);
+            }
+          },
+          onError: (error) {
+            if (!isClosed) {
+              emit(RecordsDirectoryError('Failed to load queue: $error'));
+            }
+          },
+        );
   }
 
   void searchPatients(String query) {
@@ -129,8 +177,10 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
       RecordsDirectoryLoaded(
         _filterPatients(query),
         doctorName: _doctorName,
+        doctorPhotoUrl: _doctorPhotoUrl,
         currentNextPatient: _currentHeroPatient,
         queuePatients: List.from(_queuePatients),
+        selectedQueueDate: selectedQueueDate,
       ),
     );
   }
@@ -186,18 +236,17 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
         int.tryParse(_parseAge(data['age']?.toString() ?? '')) ?? 0;
     final id = (data['patientId'] ?? data['id'] ?? '').toString();
     final shortCode = id.length >= 4 ? id.substring(0, 4).toUpperCase() : '0001';
+    final avatar = data['avatar']?.toString().trim();
 
     return Patient(
       id: id,
       code: 'CF-$shortCode',
       name: name,
       age: ageValue,
-      gender: 'Patient',
       bloodType: (data['bloodGroup'] ?? '--').toString(),
       condition: data['reason']?.toString(),
+      avatarUrl: (avatar != null && avatar.isNotEmpty) ? avatar : null,
       isActiveConsultation: data['isActive'] == true,
-      consultationRoom: 'Suite 4B',
-      isCoverageVerified: true,
       prescriptions: List<Prescription>.from(
         data['prescriptionItems'] ?? const <Prescription>[],
       ),
@@ -207,18 +256,36 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
     );
   }
 
-  Future<void> _loadDoctorName(String uid) async {
+  Future<void> _loadDoctorInfo(String uid) async {
     try {
       final doc = await _firestore
           .collection(FirebaseCollections.doctors)
           .doc(uid)
           .get();
       if (doc.exists) {
-        final fullName = doc.data()?['fullName']?.toString().trim() ?? '';
+        final data = doc.data();
+        final fullName = data?['fullName']?.toString().trim() ?? '';
+        final photoUrl = data?['photoUrl']?.toString().trim() ?? '';
         if (fullName.isNotEmpty) {
           _doctorName = fullName;
         }
+        _doctorPhotoUrl = photoUrl.isNotEmpty ? photoUrl : null;
       }
+    } catch (_) {}
+  }
+
+  Future<void> _loadPatientAvatars() async {
+    try {
+      final snap =
+          await _firestore.collection(FirebaseCollections.patients).get();
+      final avatars = <String, String>{};
+      for (final doc in snap.docs) {
+        final photoUrl = doc.data()['photoUrl']?.toString().trim() ?? '';
+        if (photoUrl.isNotEmpty) {
+          avatars[doc.id] = photoUrl;
+        }
+      }
+      _patientAvatars = avatars;
     } catch (_) {}
   }
 
@@ -257,15 +324,17 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
           ? DateFormatter.time(ts.toDate())
           : (data['timeSlot']?.toString() ?? '');
       final ageText = data['patientAge']?.toString() ?? '-- yrs';
+      final patientId = data['patientId']?.toString() ?? '';
 
       return {
         'id': doc.id,
-        'patientId': data['patientId']?.toString() ?? '',
+        'patientId': patientId,
         'name': data['patientName']?.toString() ?? 'Patient',
         'age': ageText,
         'bloodGroup': data['patientBloodGroup']?.toString() ?? '--',
         'reason': data['reason']?.toString() ?? 'Consultation',
         'time': timeText,
+        'avatar': _patientAvatars[patientId],
         'isNext': false,
       };
     });
@@ -277,8 +346,10 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
       RecordsDirectoryLoaded(
         _allPatients,
         doctorName: _doctorName,
+        doctorPhotoUrl: _doctorPhotoUrl,
         currentNextPatient: _currentHeroPatient,
         queuePatients: List.from(_queuePatients),
+        selectedQueueDate: selectedQueueDate,
       ),
     );
   }
@@ -298,6 +369,8 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
 
       final type = data['type']?.toString() ?? '';
       final title = data['title']?.toString() ?? '';
+      final fileUrl = data['fileUrl'] as String?;
+      final notes = data['notes'] as String?;
       final createdTs = data['createdAt'];
       final date =
           createdTs is Timestamp ? createdTs.toDate() : DateTime.now();
@@ -305,12 +378,24 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
       if (type == 'prescription') {
         prescriptionsMap.putIfAbsent(patientId, () => []);
         prescriptionsMap[patientId]!.add(
-          Prescription(id: doc.id, medicationName: title, date: date),
+          Prescription(
+            id: doc.id,
+            medicationName: title,
+            date: date,
+            fileUrl: fileUrl,
+            notes: notes,
+          ),
         );
       } else if (type == 'lab') {
         labsMap.putIfAbsent(patientId, () => []);
         labsMap[patientId]!.add(
-          LabReport(id: doc.id, title: title, date: date),
+          LabReport(
+            id: doc.id,
+            title: title,
+            date: date,
+            fileUrl: fileUrl,
+            notes: notes,
+          ),
         );
       }
     }
@@ -324,6 +409,7 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
       final data = doc.data();
       final name = data['fullName']?.toString() ?? 'Patient';
       final blood = data['bloodGroup']?.toString().trim() ?? '';
+      final photoUrl = data['photoUrl']?.toString().trim() ?? '';
       final prescriptions = prescriptionsMap[doc.id] ?? [];
       final labs = labsMap[doc.id] ?? [];
 
@@ -337,7 +423,7 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
         'labs': labs.length,
         'prescriptionItems': prescriptions,
         'labItems': labs,
-        'avatar': null,
+        'avatar': photoUrl.isNotEmpty ? photoUrl : null,
         'initials': _getInitials(name),
         'isActive': activeIds.contains(doc.id),
       };
@@ -382,18 +468,38 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
       final bloodGroup = patient['bloodGroup'].toString().toLowerCase();
       final phone = patient['phoneNumber'].toString().toLowerCase();
       final id = patient['id'].toString().toLowerCase();
+      final prescriptions =
+          patient['prescriptionItems'] as List<Prescription>? ?? const [];
+      final labs = patient['labItems'] as List<LabReport>? ?? const [];
+
+      final matchesPrescription = prescriptions.any(
+        (p) =>
+            p.medicationName.toLowerCase().contains(search) ||
+            (p.notes?.toLowerCase().contains(search) ?? false),
+      );
+      final matchesLab = labs.any(
+        (l) =>
+            l.title.toLowerCase().contains(search) ||
+            (l.notes?.toLowerCase().contains(search) ?? false),
+      );
+
       return name.contains(search) ||
           bloodGroup.contains(search) ||
           phone.contains(search) ||
-          id.contains(search);
+          id.contains(search) ||
+          matchesPrescription ||
+          matchesLab;
     }).toList();
   }
 
   String _todayKey() {
-    final now = DateTime.now();
-    final month = now.month.toString().padLeft(2, '0');
-    final day = now.day.toString().padLeft(2, '0');
-    return '${now.year}-$month-$day';
+    return _dateKeyFor(DateTime.now());
+  }
+
+  String _dateKeyFor(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '${date.year}-$month-$day';
   }
 
   String _parseAge(String dateOfBirth) {

@@ -3,6 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/constants/firebase_collections.dart';
+
 part 'register_state.dart';
 
 class RegisterCubit extends Cubit<RegisterState> {
@@ -35,11 +37,16 @@ class RegisterCubit extends Cubit<RegisterState> {
       lastDate: DateTime.now(),
     );
     if (picked != null) {
-      final age = DateTime.now().year - picked.year;
+      final now = DateTime.now();
+      var age = now.year - picked.year;
+      if (now.month < picked.month ||
+          (now.month == picked.month && now.day < picked.day)) {
+        age--;
+      }
       final day = picked.day.toString().padLeft(2, '0');
       final month = picked.month.toString().padLeft(2, '0');
       dateOfBirthController.text = '$age years (${picked.year}-$month-$day)';
-      emit(RegisterDatePickedState());
+      if (!isClosed) emit(RegisterDatePickedState());
     }
   }
 
@@ -68,7 +75,7 @@ class RegisterCubit extends Cubit<RegisterState> {
       final uid = credential.user!.uid;
       final firestore = FirebaseFirestore.instance;
 
-      await firestore.collection('patients').doc(uid).set({
+      await firestore.collection(FirebaseCollections.patients).doc(uid).set({
         'uid': uid,
         'role': 'patient',
         'fullName': fullNameController.text.trim(),
@@ -79,7 +86,7 @@ class RegisterCubit extends Cubit<RegisterState> {
         'createdAt': FieldValue.serverTimestamp(),
       });
 
-      emit(RegisterSuccessState(true));
+      if (!isClosed) emit(RegisterSuccessState(true));
     } on FirebaseAuthException catch (e) {
       String message = 'Registration failed. Please try again.';
       if (e.code == 'email-already-in-use') {
@@ -89,9 +96,9 @@ class RegisterCubit extends Cubit<RegisterState> {
       } else if (e.code == 'invalid-email') {
         message = 'Invalid email address.';
       }
-      emit(RegisterErrorState(message));
+      if (!isClosed) emit(RegisterErrorState(message));
     } catch (e) {
-      emit(RegisterErrorState('Something went wrong: $e'));
+      if (!isClosed) emit(RegisterErrorState('Something went wrong: $e'));
     }
   }
 

@@ -3,11 +3,15 @@ class Prescription {
     required this.id,
     required this.medicationName,
     required this.date,
+    this.fileUrl,
+    this.notes,
   });
 
   final String id;
   final String medicationName;
   final DateTime date;
+  final String? fileUrl;
+  final String? notes;
 }
 
 class LabReport {
@@ -15,11 +19,15 @@ class LabReport {
     required this.id,
     required this.title,
     required this.date,
+    this.fileUrl,
+    this.notes,
   });
 
   final String id;
   final String title;
   final DateTime date;
+  final String? fileUrl;
+  final String? notes;
 }
 
 class Patient {
@@ -28,7 +36,7 @@ class Patient {
     required this.code,
     required this.name,
     required this.age,
-    required this.gender,
+    this.gender = '',
     required this.bloodType,
     this.condition,
     this.avatarUrl,
@@ -57,9 +65,12 @@ class Patient {
   int get labsCount => labReports.length;
 
   String get initials {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.first.isEmpty) return '?';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return (parts.first[0] + parts.last[0]).toUpperCase();
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return '?';
+    final parts = trimmed.split(RegExp(r'\s+'));
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return parts[0][0].toUpperCase();
   }
 }

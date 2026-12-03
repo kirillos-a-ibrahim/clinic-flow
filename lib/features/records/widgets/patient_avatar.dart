@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 import '../data/models/patient.dart';
 
 class PatientAvatar extends StatelessWidget {
@@ -22,50 +21,22 @@ class PatientAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(size * 0.28);
 
-    final initials = Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.roleSwitcherBg,
-        borderRadius: radius,
-      ),
-      child: Text(
-        patient.initials,
-        style: AppTextStyles.titleLarge.copyWith(
-          fontSize: (size * 0.3).sp,
-          fontWeight: FontWeight.w600,
-          color: AppColors.primaryMedium,
-        ),
-      ),
-    );
-
-    final path = patient.avatarUrl ?? AppAssets.patientAnnaSmith;
-    final content = ClipRRect(
-      borderRadius: radius,
-      child: path.startsWith('http')
-          ? Image.network(
-              path,
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => initials,
-            )
-          : Image.asset(
-              path,
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
-            ),
-    );
-
     return SizedBox(
       width: size,
       height: size,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Positioned.fill(child: content),
+          Positioned.fill(
+            child: ProfileAvatarImage(
+              imageUrl: patient.avatarUrl,
+              fullName: patient.name,
+              width: size,
+              height: size,
+              borderRadius: radius,
+              fontSize: (size * 0.3).sp,
+            ),
+          ),
           if (showActiveDot)
             Positioned(
               left: -2.w,
