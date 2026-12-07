@@ -9,6 +9,7 @@ class PatientHomeLoading extends PatientHomeState {}
 class PatientHomeLoaded extends PatientHomeState {
   final Map<String, dynamic> patientData;
   final Map<String, dynamic> doctorData;
+  final String doctorPhone;
   final String? upcomingVisitText;
   final String? upcomingVisitStatus;
   final bool hasUnreadNotifications;
@@ -16,6 +17,7 @@ class PatientHomeLoaded extends PatientHomeState {
   PatientHomeLoaded({
     required this.patientData,
     required this.doctorData,
+    this.doctorPhone = '',
     this.upcomingVisitText,
     this.upcomingVisitStatus,
     this.hasUnreadNotifications = false,

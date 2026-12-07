@@ -96,6 +96,7 @@ class _ConsultationView extends StatelessWidget {
                               )
                             else if (state.tab == ConsultationTab.prescriptions)
                               _PrescriptionsTab(
+                                patientId: patient.id,
                                 prescriptions: state.prescriptions,
                                 labReports: state.labReports,
                               )
@@ -240,12 +241,25 @@ class _QueueRow extends StatelessWidget {
 
 class _PrescriptionsTab extends StatelessWidget {
   const _PrescriptionsTab({
+    required this.patientId,
     required this.prescriptions,
     required this.labReports,
   });
 
+  final String patientId;
   final List<Prescription> prescriptions;
   final List<LabReport> labReports;
+
+  String _prescriptionSubtitle(Prescription p) {
+    final medsText = p.medications.isNotEmpty
+        ? p.medications.join(', ')
+        : (p.notes?.trim() ?? '');
+    final dateText = DateFormatter.date(p.date);
+    if (medsText.isEmpty) return dateText;
+    return p.medications.length > 1
+        ? '${p.medications.length} medications • $medsText'
+        : '$dateText • $medsText';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -266,13 +280,28 @@ class _PrescriptionsTab extends StatelessWidget {
               icon: Icons.medication_outlined,
               iconColor: AppColors.primaryMedium,
               iconBackground: AppColors.roleSwitcherBg,
-              title: p.medicationName,
-              subtitle: p.notes != null && p.notes!.trim().isNotEmpty
-                  ? '${DateFormatter.monthShort(p.date)} ${p.date.day}, ${p.date.year} • ${p.notes}'
-                  : '${DateFormatter.monthShort(p.date)} ${p.date.day}, ${p.date.year}',
-              onTap: p.fileUrl != null && p.fileUrl!.trim().isNotEmpty
-                  ? () => FileLauncher.openUrl(context, p.fileUrl)
-                  : null,
+              title: p.title,
+              subtitle: _prescriptionSubtitle(p),
+              trailing: Icon(
+                Icons.edit_outlined,
+                size: 18.sp,
+                color: AppColors.primaryMedium,
+              ),
+              onTap: () async {
+                final updated = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => WritePrescriptionScreen(
+                      patientId: patientId,
+                      recordId: p.id,
+                      initialMedications: p.medications,
+                    ),
+                  ),
+                );
+                if (updated == true && context.mounted) {
+                  context.read<ConsultationCubit>().loadRecords();
+                }
+              },
             ),
         SizedBox(height: 10.h),
         const SectionHeader(title: 'Recent Lab Reports'),

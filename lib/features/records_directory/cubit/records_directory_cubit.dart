@@ -380,8 +380,12 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
         prescriptionsMap[patientId]!.add(
           Prescription(
             id: doc.id,
-            medicationName: title,
+            title: title,
             date: date,
+            medications: Prescription.parseMedications(
+              data['medications'],
+              title,
+            ),
             fileUrl: fileUrl,
             notes: notes,
           ),
@@ -474,7 +478,8 @@ class RecordsDirectoryCubit extends Cubit<RecordsDirectoryState> {
 
       final matchesPrescription = prescriptions.any(
         (p) =>
-            p.medicationName.toLowerCase().contains(search) ||
+            p.title.toLowerCase().contains(search) ||
+            p.medications.any((m) => m.toLowerCase().contains(search)) ||
             (p.notes?.toLowerCase().contains(search) ?? false),
       );
       final matchesLab = labs.any(

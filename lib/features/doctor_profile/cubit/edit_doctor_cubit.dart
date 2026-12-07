@@ -21,6 +21,7 @@ class EditDoctorCubit extends Cubit<EditDoctorState> {
   final TextEditingController nameAndTitleController = TextEditingController();
   final TextEditingController specialtyController = TextEditingController();
   final TextEditingController experienceController = TextEditingController();
+  final TextEditingController phoneController = TextEditingController();
 
   String? currentPhotoUrl;
   File? pickedImage;
@@ -48,6 +49,7 @@ class EditDoctorCubit extends Cubit<EditDoctorState> {
       nameAndTitleController.text = (data['fullName'] ?? data['name'] ?? '')
           .toString();
       specialtyController.text = (data['specialty'] ?? '').toString();
+      phoneController.text = (data['phoneNumber'] ?? '').toString();
       currentPhotoUrl = data['photoUrl'] as String?;
 
       final exp = data['experienceYears'] ?? data['experience'];
@@ -89,6 +91,7 @@ class EditDoctorCubit extends Cubit<EditDoctorState> {
       final Map<String, dynamic> updatedData = {
         'fullName': nameAndTitleController.text.trim(),
         'specialty': specialtyController.text.trim(),
+        'phoneNumber': phoneController.text.trim(),
         'experienceYears': parsedIntExp ?? rawExp,
         'experience': FieldValue.delete(),
       };
@@ -117,6 +120,7 @@ class EditDoctorCubit extends Cubit<EditDoctorState> {
     nameAndTitleController.dispose();
     specialtyController.dispose();
     experienceController.dispose();
+    phoneController.dispose();
     return super.close();
   }
 }

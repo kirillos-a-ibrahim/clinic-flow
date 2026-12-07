@@ -43,6 +43,8 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
       final doctorData = doctorsSnapshot.docs.isNotEmpty
           ? doctorsSnapshot.docs.first.data()
           : <String, dynamic>{};
+      final doctorPhone =
+          (doctorData['phoneNumber'] ?? '').toString().trim();
 
       if (doctorData.containsKey('isAvailable')) {
         isAvailable = doctorData['isAvailable'] == true;
@@ -119,6 +121,7 @@ class PatientHomeCubit extends Cubit<PatientHomeState> {
         PatientHomeLoaded(
           patientData: patientData,
           doctorData: doctorData,
+          doctorPhone: doctorPhone,
           upcomingVisitText: visitText,
           upcomingVisitStatus: visitStatus,
           hasUnreadNotifications: hasUnreadNotifications,

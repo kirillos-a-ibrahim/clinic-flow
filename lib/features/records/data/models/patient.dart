@@ -1,17 +1,39 @@
 class Prescription {
   const Prescription({
     required this.id,
-    required this.medicationName,
+    String? title,
+    String? medicationName,
     required this.date,
+    this.medications = const [],
     this.fileUrl,
     this.notes,
-  });
+  }) : title = title ?? medicationName ?? '';
 
   final String id;
-  final String medicationName;
+  final String title;
   final DateTime date;
+  final List<String> medications;
   final String? fileUrl;
   final String? notes;
+
+  String get medicationName => title;
+
+  static List<String> parseMedications(
+    dynamic rawMedications,
+    String fallbackTitle,
+  ) {
+    if (rawMedications is List) {
+      final items = rawMedications
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      if (items.isNotEmpty) {
+        return items;
+      }
+    }
+    final fallback = fallbackTitle.trim();
+    return fallback.isNotEmpty ? [fallback] : const [];
+  }
 }
 
 class LabReport {

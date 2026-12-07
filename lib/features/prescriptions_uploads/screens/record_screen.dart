@@ -49,6 +49,179 @@ class RecordsScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _confirmDeleteLab(BuildContext context, RecordItem item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete Lab Report'),
+          content: Text('Delete "${item.title}"? This cannot be undone.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: TextButton.styleFrom(foregroundColor: AppColors.error),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await context.read<RecordsCubit>().deleteRecord(item);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Lab report deleted')),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to delete lab report')),
+      );
+    }
+  }
+
+  void _showPrescriptionDetails(BuildContext context, RecordItem item) {
+    final medications = item.medications.isNotEmpty
+        ? item.medications
+        : (item.notes != null && item.notes!.trim().isNotEmpty
+              ? item.notes!
+                    .split('\n')
+                    .map((e) => e.trim())
+                    .where((e) => e.isNotEmpty)
+                    .toList()
+              : [item.title]);
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceGrayBlue,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEDE9FE),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.assignment_outlined,
+                        color: Color(0xFF7C3AED),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(item.title, style: AppTextStyles.titleLarge),
+                          const SizedBox(height: 2),
+                          Text(
+                            item.doctorName != null &&
+                                    item.doctorName!.trim().isNotEmpty
+                                ? '${item.date} • ${item.doctorName}'
+                                : item.date,
+                            style: AppTextStyles.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Divider(color: AppColors.surfaceGrayBlue),
+                const SizedBox(height: 12),
+                Text(
+                  'MEDICATIONS (${medications.length})',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.primaryMedium,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: medications.length,
+                    separatorBuilder: (_, index) => const SizedBox(height: 8),
+                    itemBuilder: (_, index) {
+                      return Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.scaffoldBackground,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.surfaceGrayBlue),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 24,
+                              height: 24,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: AppColors.roleSwitcherBg,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '${index + 1}',
+                                style: AppTextStyles.caption.copyWith(
+                                  color: AppColors.primaryMedium,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                medications[index],
+                                style: AppTextStyles.bodyMedium,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   // عدد الروشتات
   int _prescriptionsCount(List<RecordItem> records) {
     int count = 0;
@@ -399,14 +572,13 @@ class RecordsScreen extends StatelessWidget {
 
   // شكل كل ملف متسجل
   Widget recordcard(RecordItem item, BuildContext context) {
+    final hasFile = item.fileUrl?.trim().isNotEmpty ?? false;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-
       decoration: BoxDecoration(
         color: AppColors.surfaceWhite,
         borderRadius: BorderRadius.circular(18),
-
         boxShadow: [
           BoxShadow(
             color: AppColors.textPrimary.withValues(alpha: 0.04),
@@ -415,114 +587,139 @@ class RecordsScreen extends StatelessWidget {
           ),
         ],
       ),
-
-      child: Row(
-        children: [
-          // أيقونة نوع الملف
-          Container(
-            width: 46,
-            height: 46,
-
-            decoration: BoxDecoration(
-              color: item.isPrescription
-                  ? const Color(0xFFEDE9FE)
-                  : AppColors.primaryMint.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
-            ),
-
-            child: Icon(
-              item.isPrescription
-                  ? Icons.assignment_outlined
-                  : Icons.biotech_outlined,
-              color: item.isPrescription
-                  ? const Color(0xFF7C3AED)
-                  : AppColors.primaryMedium,
-            ),
-          ),
-
-          const SizedBox(width: 12),
-
-          // الاسم والتاريخ
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: item.isPrescription
+              ? () => _showPrescriptionDetails(context, item)
+              : () => FileLauncher.openUrl(context, item.fileUrl),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.titleLarge.copyWith(fontSize: 15),
+                // أيقونة نوع الملف
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: item.isPrescription
+                        ? const Color(0xFFEDE9FE)
+                        : AppColors.primaryMint.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    item.isPrescription
+                        ? Icons.assignment_outlined
+                        : Icons.biotech_outlined,
+                    color: item.isPrescription
+                        ? const Color(0xFF7C3AED)
+                        : AppColors.primaryMedium,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                // الاسم والتاريخ
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              item.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.titleLarge.copyWith(
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                          // علامة NEW
+                          if (item.isNew) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.success.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                'NEW',
+                                style: AppTextStyles.caption.copyWith(
+                                  color: AppColors.success,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(item.date, style: AppTextStyles.bodySmall),
+                      if (item.notes != null &&
+                          item.notes!.trim().isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          item.notes!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.caption,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (!item.isPrescription || hasFile)
+                  GestureDetector(
+                    onTap: () => FileLauncher.openUrl(context, item.fileUrl),
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: const BoxDecoration(
+                        color: AppColors.roleSwitcherBg,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.file_download_outlined,
+                        size: 20,
+                        color: AppColors.primaryMedium,
                       ),
                     ),
-
-                    // علامة NEW
-                    if (item.isNew) ...[
-                      const SizedBox(width: 6),
-
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-
-                        decoration: BoxDecoration(
-                          color: AppColors.success.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-
-                        child: Text(
-                          'NEW',
-                          style: AppTextStyles.caption.copyWith(
-                            color: AppColors.success,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 10,
-                          ),
-                        ),
+                  )
+                else
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textMuted,
+                  ),
+                if (!item.isPrescription) ...[
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: () => _confirmDeleteLab(context, item),
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
                       ),
-                    ],
-                  ],
-                ),
-
-                const SizedBox(height: 4),
-
-                Text(item.date, style: AppTextStyles.bodySmall),
-                if (item.notes != null && item.notes!.trim().isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    item.notes!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption,
+                      child: const Icon(
+                        Icons.delete_outline,
+                        size: 20,
+                        color: AppColors.error,
+                      ),
+                    ),
                   ),
                 ],
               ],
             ),
           ),
-
-          const SizedBox(width: 8),
-
-          if (!item.isPrescription || (item.fileUrl?.trim().isNotEmpty ?? false))
-            GestureDetector(
-              onTap: () => FileLauncher.openUrl(context, item.fileUrl),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: const BoxDecoration(
-                  color: AppColors.roleSwitcherBg,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.file_download_outlined,
-                  size: 20,
-                  color: AppColors.primaryMedium,
-                ),
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }

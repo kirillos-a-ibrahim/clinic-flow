@@ -43,8 +43,12 @@ class RecordsRepository {
         prescriptions.add(
           Prescription(
             id: doc.id,
-            medicationName: title,
+            title: title,
             date: date,
+            medications: Prescription.parseMedications(
+              data['medications'],
+              title,
+            ),
             fileUrl: fileUrl,
             notes: notes,
           ),

@@ -59,6 +59,15 @@ void main() {
       expect(patient.prescriptionsCount, 1);
       expect(patient.labsCount, 1);
       expect(patient.labReports.first.fileUrl, 'https://example.com/cbc.pdf');
+
+      expect(
+        Prescription.parseMedications(['Panadol', 'Vitamin C'], 'Prescription'),
+        ['Panadol', 'Vitamin C'],
+      );
+      expect(
+        Prescription.parseMedications(null, 'Panadol Extra'),
+        ['Panadol Extra'],
+      );
     });
 
     test('ProfileAvatarImage.initialsFromName handles 0, 1, and 2+ words', () {

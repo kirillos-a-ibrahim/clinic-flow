@@ -286,6 +286,35 @@ class EditDoctorScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+                      SizedBox(height: 16.h),
+                      Text(
+                        'PHONE NUMBER *',
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(height: 6.h),
+                      TextFormField(
+                        controller: cubit.phoneController,
+                        keyboardType: TextInputType.phone,
+                        validator: AppValidators.validatePhone,
+                        decoration: InputDecoration(
+                          hintText: 'e.g. 01000000000',
+                          hintStyle: AppTextStyles.caption,
+                          prefixIcon: Icon(
+                            Icons.phone_outlined,
+                            size: 20.sp,
+                            color: AppColors.textSecondary,
+                          ),
+                          filled: true,
+                          fillColor: AppColors.surfaceWhite,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
                       SizedBox(height: 28.h),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(

@@ -95,6 +95,19 @@ class AppRouter {
       case AppRoutes.patientRecordsUploads:
         return MaterialPageRoute(builder: (_) => const RecordsScreen());
       case AppRoutes.writePrescription:
+        if (settings.arguments is Map<String, dynamic>) {
+          final args = settings.arguments as Map<String, dynamic>;
+          final rawMeds = args['initialMedications'];
+          return MaterialPageRoute(
+            builder: (_) => WritePrescriptionScreen(
+              patientId: (args['patientId'] ?? '').toString(),
+              recordId: args['recordId'] as String?,
+              initialMedications: rawMeds is List
+                  ? rawMeds.map((e) => e.toString()).toList()
+                  : null,
+            ),
+          );
+        }
         final patientId =
             settings.arguments is String ? settings.arguments as String : '';
 
