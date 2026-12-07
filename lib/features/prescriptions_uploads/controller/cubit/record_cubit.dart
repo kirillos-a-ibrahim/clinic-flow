@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/firebase_collections.dart';
 import '../../../../core/services/cloudinary_service.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../records/data/models/patient.dart';
 import 'record_state.dart';
 
 class RecordsCubit extends Cubit<RecordsState> {
@@ -50,20 +51,27 @@ class RecordsCubit extends Cubit<RecordsState> {
         final createdAt = data['createdAt'];
         final date =
             createdAt is Timestamp ? createdAt.toDate() : DateTime.now();
-        final formattedDate =
-            '${DateFormatter.monthShort(date)} ${DateFormatter.day2(date)}, ${date.year}';
+        final formattedDate = DateFormatter.date(date);
+        final title = data['title']?.toString() ??
+            (isPrescription ? 'Prescription' : 'Lab');
+        final medications = isPrescription
+            ? Prescription.parseMedications(data['medications'], title)
+            : const <String>[];
 
         items.add(
           MapEntry(
             date,
             RecordItem(
-              title: data['title']?.toString() ??
-                  (isPrescription ? 'Prescription' : 'Lab'),
+              id: doc.id,
+              title: title,
               date: formattedDate,
               isPrescription: isPrescription,
               isNew: data['isNew'] == true,
               fileUrl: data['fileUrl'] as String?,
               notes: data['notes'] as String?,
+              deleteToken: data['deleteToken'] as String?,
+              doctorName: data['doctorName'] as String?,
+              medications: medications,
             ),
           ),
         );
@@ -106,13 +114,14 @@ class RecordsCubit extends Cubit<RecordsState> {
 
     emit(state.copyWith(isUploading: true));
     try {
-      final secureUrl = await CloudinaryService.uploadFile(file);
+      final result = await CloudinaryService.uploadFileWithDeleteToken(file);
 
       await db.collection(FirebaseCollections.records).add({
         'patientId': uid,
         'type': 'lab',
         'title': title,
-        'fileUrl': secureUrl,
+        'fileUrl': result.url,
+        'deleteToken': result.deleteToken,
         'isNew': true,
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -127,5 +136,18 @@ class RecordsCubit extends Cubit<RecordsState> {
       }
       rethrow;
     }
+  }
+
+  Future<void> deleteRecord(RecordItem item) async {
+    if (uid.isEmpty || item.id.isEmpty) {
+      throw Exception('Record cannot be deleted');
+    }
+
+    if (item.deleteToken != null && item.deleteToken!.isNotEmpty) {
+      await CloudinaryService.deleteByToken(item.deleteToken!);
+    }
+
+    await db.collection(FirebaseCollections.records).doc(item.id).delete();
+    await loadRecords(showLoader: false);
   }
 }

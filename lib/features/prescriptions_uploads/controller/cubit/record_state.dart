@@ -1,18 +1,26 @@
 class RecordItem {
+  final String id;
   final String title;
   final String date;
   final bool isPrescription;
   final bool isNew;
   final String? fileUrl;
   final String? notes;
+  final String? deleteToken;
+  final String? doctorName;
+  final List<String> medications;
 
   RecordItem({
+    required this.id,
     required this.title,
     required this.date,
     required this.isPrescription,
     this.isNew = false,
     this.fileUrl,
     this.notes,
+    this.deleteToken,
+    this.doctorName,
+    this.medications = const [],
   });
 }
 

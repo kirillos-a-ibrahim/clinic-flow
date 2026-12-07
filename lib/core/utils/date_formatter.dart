@@ -9,6 +9,7 @@ class DateFormatter {
   static String monthShort(DateTime d) => _months[d.month - 1].substring(0, 3);
   static String monthYear(DateTime d) => '${_months[d.month - 1]} ${d.year}';
   static String day2(DateTime d) => d.day.toString().padLeft(2, '0');
+  static String date(DateTime d) => '${monthShort(d)} ${day2(d)}, ${d.year}';
 
   static String time(DateTime d) {
     final h = d.hour % 12 == 0 ? 12 : d.hour % 12;

@@ -74,6 +74,8 @@ class DocumentTile extends StatelessWidget {
                       SizedBox(height: 2.h),
                       Text(
                         subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodySmall.copyWith(
                           fontSize: 12.sp,
                         ),
