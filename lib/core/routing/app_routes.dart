@@ -6,6 +6,7 @@ class AppRoutes {
   static const String patientProfile = 'patient_profile';
   static const String editPatient = 'edit_patient';
   static const String doctorProfile = 'doctor_profile';
+  static const String doctorMainLayout = 'doctor_main_layout';
   static const String editDoctor = 'edit_doctor';
   static const String selectAppointment = 'select_appointment';
   static const String confirmedAppointment = 'confirmed_appointment';

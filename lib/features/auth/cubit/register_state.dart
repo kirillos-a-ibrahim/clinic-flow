@@ -14,4 +14,16 @@ class RegisterPhoneVerificationState extends RegisterState {
 
 class RegisterBloodGroupChangedState extends RegisterState {}
 
-class RegisterSuccessState extends RegisterState {}
+class RegisterPasswordVisibilityChangedState extends RegisterState {}
+
+class RegisterLoadingState extends RegisterState {}
+
+class RegisterSuccessState extends RegisterState {
+  final bool isPatient;
+  RegisterSuccessState(this.isPatient);
+}
+
+class RegisterErrorState extends RegisterState {
+  final String message;
+  RegisterErrorState(this.message);
+}

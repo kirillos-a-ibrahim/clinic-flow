@@ -5,11 +5,6 @@ abstract class WelcomeState {}
 
 class WelcomeInitial extends WelcomeState {}
 
-class WelcomeChangeRoleState extends WelcomeState {
-  final bool isPatient;
-  WelcomeChangeRoleState(this.isPatient);
-}
-
 class WelcomePasswordVisibilityState extends WelcomeState {
   final bool isPasswordObscured;
   WelcomePasswordVisibilityState(this.isPasswordObscured);
@@ -20,4 +15,14 @@ class WelcomeInputValidationState extends WelcomeState {
   WelcomeInputValidationState(this.isValidInput);
 }
 
-class WelcomeLoginSuccessState extends WelcomeState {}
+class WelcomeLoadingState extends WelcomeState {}
+
+class WelcomeLoginSuccessState extends WelcomeState {
+  final bool isDoctor;
+  WelcomeLoginSuccessState(this.isDoctor);
+}
+
+class WelcomeErrorState extends WelcomeState {
+  final String message;
+  WelcomeErrorState(this.message);
+}

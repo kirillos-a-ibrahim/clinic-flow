@@ -6,6 +6,7 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 import '../../patient_home/widgets/patient_nav_bar.dart';
 import '../cubit/patient_profile_cubit.dart';
 import '../widgets/patient_avatar_card.dart';
@@ -14,13 +15,59 @@ import '../widgets/patient_phone_card.dart';
 class PatientProfileScreen extends StatelessWidget {
   const PatientProfileScreen({super.key});
 
+  void _handleNavTap(
+    BuildContext context,
+    PatientProfileCubit cubit,
+    int index,
+  ) {
+    if (index == 3) {
+      cubit.changeNavIndex(3);
+      return;
+    }
+    if (index == 0) {
+      Navigator.pushReplacementNamed(context, AppRoutes.patientHome);
+    } else if (index == 1) {
+      Navigator.pushReplacementNamed(context, AppRoutes.confirmedAppointment);
+    } else if (index == 2) {
+      Navigator.pushReplacementNamed(context, AppRoutes.patientRecordsUploads);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => PatientProfileCubit(),
-      child: BlocBuilder<PatientProfileCubit, PatientProfileState>(
+      create: (context) => PatientProfileCubit()..getPatientProfile(),
+      child: BlocConsumer<PatientProfileCubit, PatientProfileState>(
+        listener: (context, state) {
+          if (state is PatientProfileSignedOut) {
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              AppRoutes.welcome,
+              (route) => false,
+            );
+          } else if (state is PatientProfileError) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(state.message)));
+          }
+        },
         builder: (context, state) {
           final cubit = context.read<PatientProfileCubit>();
+
+          final patientData = state is PatientProfileLoaded
+              ? state.patientData
+              : <String, dynamic>{};
+          final age = state is PatientProfileLoaded ? state.age : null;
+
+          final fullName = (patientData['fullName'] ?? '').toString();
+          final bloodGroup = (patientData['bloodGroup'] ?? '').toString();
+          final phone =
+              (patientData['phoneNumber'] ?? patientData['phone'] ?? '')
+                  .toString();
+          final photoUrl = (patientData['photoUrl'] ?? '').toString();
+          final isVerified = patientData['isVerified'] == true;
+          final hasUnread = state is PatientProfileLoaded
+              ? state.hasUnreadNotifications
+              : false;
 
           return Scaffold(
             backgroundColor: AppColors.scaffoldBackground,
@@ -65,7 +112,15 @@ class PatientProfileScreen extends StatelessWidget {
                                 Row(
                                   children: [
                                     IconButton(
-                                      onPressed: () {},
+                                      onPressed: () async {
+                                        await Navigator.pushNamed(
+                                          context,
+                                          AppRoutes.patientNotifications,
+                                        );
+                                        if (context.mounted) {
+                                          cubit.getPatientProfile();
+                                        }
+                                      },
                                       icon: Stack(
                                         children: [
                                           Icon(
@@ -73,18 +128,19 @@ class PatientProfileScreen extends StatelessWidget {
                                             size: 26.sp,
                                             color: AppColors.textPrimary,
                                           ),
-                                          Positioned(
-                                            right: 2.w,
-                                            top: 2.h,
-                                            child: Container(
-                                              width: 8.r,
-                                              height: 8.r,
-                                              decoration: const BoxDecoration(
-                                                color: AppColors.error,
-                                                shape: BoxShape.circle,
+                                          if (hasUnread)
+                                            Positioned(
+                                              right: 2.w,
+                                              top: 2.h,
+                                              child: Container(
+                                                width: 8.r,
+                                                height: 8.r,
+                                                decoration: const BoxDecoration(
+                                                  color: AppColors.error,
+                                                  shape: BoxShape.circle,
+                                                ),
                                               ),
                                             ),
-                                          ),
                                         ],
                                       ),
                                     ),
@@ -96,16 +152,12 @@ class PatientProfileScreen extends StatelessWidget {
                                         borderRadius: BorderRadius.circular(
                                           20.r,
                                         ),
-                                        child: ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                            20.r,
-                                          ),
-                                          child: Image.asset(
-                                            AppAssets.patientAnnaSmith,
-                                            width: 32.r,
-                                            height: 32.r,
-                                            fit: BoxFit.cover,
-                                          ),
+                                        child: ProfileAvatarImage(
+                                          imageUrl: photoUrl,
+                                          fullName: fullName,
+                                          width: 32.r,
+                                          height: 32.r,
+                                          fontSize: 12.sp,
                                         ),
                                       ),
                                     ),
@@ -114,9 +166,24 @@ class PatientProfileScreen extends StatelessWidget {
                               ],
                             ),
                             SizedBox(height: 24.h),
-                            const PatientAvatarCard(),
-                            SizedBox(height: 16.h),
-                            const PatientPhoneCard(),
+                            if (state is PatientProfileLoading)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 32),
+                                child: Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              )
+                            else ...[
+                              PatientAvatarCard(
+                                fullName: fullName,
+                                age: age,
+                                bloodGroup: bloodGroup,
+                                photoUrl: photoUrl,
+                                isVerified: isVerified,
+                              ),
+                              SizedBox(height: 16.h),
+                              PatientPhoneCard(phone: phone),
+                            ],
                           ],
                         ),
                       ),
@@ -127,11 +194,14 @@ class PatientProfileScreen extends StatelessWidget {
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton.icon(
-                            onPressed: () {
-                              Navigator.pushNamed(
+                            onPressed: () async {
+                              await Navigator.pushNamed(
                                 context,
                                 AppRoutes.editPatient,
                               );
+                              if (context.mounted) {
+                                cubit.getPatientProfile();
+                              }
                             },
                             icon: Icon(Icons.edit_outlined, size: 18.sp),
                             label: Text(
@@ -155,7 +225,7 @@ class PatientProfileScreen extends StatelessWidget {
                         SizedBox(
                           width: double.infinity,
                           child: TextButton.icon(
-                            onPressed: () {},
+                            onPressed: () => cubit.signOut(),
                             icon: Icon(
                               Icons.logout,
                               size: 18.sp,
@@ -186,7 +256,7 @@ class PatientProfileScreen extends StatelessWidget {
             ),
             bottomNavigationBar: PatientNavBar(
               currentIndex: cubit.currentIndex,
-              onTap: cubit.changeNavIndex,
+              onTap: (index) => _handleNavTap(context, cubit, index),
             ),
           );
         },

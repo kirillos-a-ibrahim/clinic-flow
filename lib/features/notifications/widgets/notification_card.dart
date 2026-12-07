@@ -77,6 +77,15 @@ class NotificationCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(n.title, style: AppTextStyles.headlineSmall),
+                          if (n.body.trim().isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              n.body,
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
                           if (n.slotTime != null) ...[
                             const SizedBox(height: 4),
                             Text(

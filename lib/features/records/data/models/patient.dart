@@ -1,13 +1,39 @@
 class Prescription {
   const Prescription({
     required this.id,
-    required this.medicationName,
+    String? title,
+    String? medicationName,
     required this.date,
-  });
+    this.medications = const [],
+    this.fileUrl,
+    this.notes,
+  }) : title = title ?? medicationName ?? '';
 
   final String id;
-  final String medicationName;
+  final String title;
   final DateTime date;
+  final List<String> medications;
+  final String? fileUrl;
+  final String? notes;
+
+  String get medicationName => title;
+
+  static List<String> parseMedications(
+    dynamic rawMedications,
+    String fallbackTitle,
+  ) {
+    if (rawMedications is List) {
+      final items = rawMedications
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      if (items.isNotEmpty) {
+        return items;
+      }
+    }
+    final fallback = fallbackTitle.trim();
+    return fallback.isNotEmpty ? [fallback] : const [];
+  }
 }
 
 class LabReport {
@@ -15,11 +41,15 @@ class LabReport {
     required this.id,
     required this.title,
     required this.date,
+    this.fileUrl,
+    this.notes,
   });
 
   final String id;
   final String title;
   final DateTime date;
+  final String? fileUrl;
+  final String? notes;
 }
 
 class Patient {
@@ -28,7 +58,7 @@ class Patient {
     required this.code,
     required this.name,
     required this.age,
-    required this.gender,
+    this.gender = '',
     required this.bloodType,
     this.condition,
     this.avatarUrl,
@@ -57,9 +87,12 @@ class Patient {
   int get labsCount => labReports.length;
 
   String get initials {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.first.isEmpty) return '?';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return (parts.first[0] + parts.last[0]).toUpperCase();
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return '?';
+    final parts = trimmed.split(RegExp(r'\s+'));
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return parts[0][0].toUpperCase();
   }
 }

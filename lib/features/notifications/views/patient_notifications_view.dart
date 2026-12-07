@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 import '../controller/cubit/notifications_cubit.dart';
 import '../controller/cubit/notifications_state.dart';
 import '../widgets/notification_card.dart';
@@ -77,10 +78,14 @@ class PatientNotificationsView extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Expanded(
-                  child: items.isEmpty
+                  child: state.isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : items.isEmpty
                       ? Center(
-                    child: Text('No notifications',
-                        style: AppTextStyles.bodyLarge),
+                    child: Text(
+                      state.errorMessage ?? 'No notifications',
+                      style: AppTextStyles.bodyLarge,
+                    ),
                   )
                       : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -96,13 +101,21 @@ class PatientNotificationsView extends StatelessWidget {
                             context, 'Location screen is not connected yet'),
                         onMapTap: () => _showMessage(
                             context, 'Map screen is not connected yet'),
-                        onClaim: () {
-                          cubit.claimSlot(n.id);
-                          _showMessage(context, 'Slot claimed');
+                        onClaim: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          final error = await cubit.claimSlot(n.id);
+                          messenger
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(SnackBar(
+                                content: Text(error ?? 'Slot claimed')));
                         },
-                        onPass: () {
-                          cubit.passSlot(n.id);
-                          _showMessage(context, 'Slot passed');
+                        onPass: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          final error = await cubit.passSlot(n.id);
+                          messenger
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(SnackBar(
+                                content: Text(error ?? 'Slot passed')));
                         },
                       );
                     },
@@ -152,18 +165,16 @@ class PatientNotificationsView extends StatelessWidget {
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 24),
-          child: ClipOval(
-            child: Image.asset(
-              AppAssets.patientAnnaSmith,
-              width: 46,
-              height: 46,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const CircleAvatar(
-                radius: 23,
-                backgroundColor: AppColors.surfaceGrayBlue,
-                child: Icon(Icons.person, color: AppColors.primaryMedium),
-              ),
-            ),
+          child: BlocBuilder<NotificationsCubit, NotificationsState>(
+            builder: (context, state) {
+              return ProfileAvatarImage(
+                imageUrl: state.patientPhoto,
+                fullName: state.patientName,
+                width: 46,
+                height: 46,
+                fontSize: 15,
+              );
+            },
           ),
         ),
       ],

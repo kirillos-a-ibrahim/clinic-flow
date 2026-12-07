@@ -4,6 +4,7 @@ import '../../features/auth/views/register_screen.dart';
 import '../../features/auth/views/welcome_screen.dart';
 import '../../features/booking/views/confirmed_appointment_view.dart';
 import '../../features/booking/views/select_appointment_view.dart';
+import '../../features/doctor_main_layout/views/doctor_main_layout_screen.dart';
 import '../../features/doctor_profile/views/doctor_profile_screen.dart';
 import '../../features/doctor_profile/views/edit_doctor_screen.dart';
 import '../../features/forget_password/views/forgot_password_screen.dart';
@@ -19,7 +20,6 @@ import '../../features/prescriptions_uploads/screens/write_prescription_screen.d
 import '../../features/records/data/models/patient.dart';
 import '../../features/records/views/active_consultation_screen.dart';
 import '../../features/splash/splash_screen.dart';
-import '../constants/app_assets.dart';
 import 'app_routes.dart';
 
 class AppRouter {
@@ -39,6 +39,10 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const EditPatientScreen());
       case AppRoutes.doctorProfile:
         return MaterialPageRoute(builder: (_) => const DoctorProfileScreen());
+      case AppRoutes.doctorMainLayout:
+        return MaterialPageRoute(
+          builder: (_) => const DoctorMainLayoutScreen(),
+        );
       case AppRoutes.editDoctor:
         return MaterialPageRoute(builder: (_) => const EditDoctorScreen());
       case AppRoutes.selectAppointment:
@@ -78,31 +82,12 @@ class AppRouter {
       case AppRoutes.activeConsultation:
         final patient = settings.arguments is Patient
             ? settings.arguments as Patient
-            : Patient(
-                id: '1',
-                code: 'CF-1024',
-                name: 'Anna Smith',
-                age: 32,
-                gender: 'Female',
-                bloodType: 'A+',
-                avatarUrl: AppAssets.patientAnnaSmith,
-                isActiveConsultation: true,
-                consultationRoom: 'Suite 4B',
-                isCoverageVerified: true,
-                prescriptions: [
-                  Prescription(
-                    id: 'p1',
-                    medicationName: 'Amoxicillin 500mg',
-                    date: DateTime(2026, 5, 14),
-                  ),
-                ],
-                labReports: [
-                  LabReport(
-                    id: 'l1',
-                    title: 'Complete Blood Count (CBC)',
-                    date: DateTime(2026, 5, 10),
-                  ),
-                ],
+            : const Patient(
+                id: '',
+                code: '',
+                name: 'Patient',
+                age: 0,
+                bloodType: '--',
               );
         return MaterialPageRoute(
           builder: (_) => ActiveConsultationScreen(patient: patient),
@@ -110,8 +95,24 @@ class AppRouter {
       case AppRoutes.patientRecordsUploads:
         return MaterialPageRoute(builder: (_) => const RecordsScreen());
       case AppRoutes.writePrescription:
+        if (settings.arguments is Map<String, dynamic>) {
+          final args = settings.arguments as Map<String, dynamic>;
+          final rawMeds = args['initialMedications'];
+          return MaterialPageRoute(
+            builder: (_) => WritePrescriptionScreen(
+              patientId: (args['patientId'] ?? '').toString(),
+              recordId: args['recordId'] as String?,
+              initialMedications: rawMeds is List
+                  ? rawMeds.map((e) => e.toString()).toList()
+                  : null,
+            ),
+          );
+        }
+        final patientId =
+            settings.arguments is String ? settings.arguments as String : '';
+
         return MaterialPageRoute(
-          builder: (_) => const WritePrescriptionScreen(),
+          builder: (_) => WritePrescriptionScreen(patientId: patientId),
         );
       default:
         return MaterialPageRoute(

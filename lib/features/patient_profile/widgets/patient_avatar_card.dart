@@ -1,15 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 
 class PatientAvatarCard extends StatelessWidget {
-  const PatientAvatarCard({super.key});
+  final String? fullName;
+  final int? age;
+  final String? bloodGroup;
+  final String? photoUrl;
+  final bool isVerified;
+
+  const PatientAvatarCard({
+    super.key,
+    this.fullName,
+    this.age,
+    this.bloodGroup,
+    this.photoUrl,
+    this.isVerified = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final displayName = (fullName != null && fullName!.trim().isNotEmpty)
+        ? fullName!.trim()
+        : 'Patient';
+    final displayAge = age != null ? 'Age: $age yrs' : 'Age: --';
+    final displayBlood = (bloodGroup != null && bloodGroup!.trim().isNotEmpty)
+        ? 'Blood Type: ${bloodGroup!.trim()}'
+        : 'Blood Type: --';
+
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(20.r),
@@ -39,19 +60,17 @@ class PatientAvatarCard extends StatelessWidget {
                 width: 2.w,
               ),
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(50.r),
-              child: Image.asset(
-                AppAssets.patientAnnaSmith,
-                width: 80.r,
-                height: 80.r,
-                fit: BoxFit.cover,
-              ),
+            child: ProfileAvatarImage(
+              imageUrl: photoUrl,
+              fullName: fullName,
+              width: 80.r,
+              height: 80.r,
+              fontSize: 24.sp,
             ),
           ),
           SizedBox(height: 12.h),
           Text(
-            'Anna Smith',
+            displayName,
             style: AppTextStyles.headlineSmall.copyWith(
               fontWeight: FontWeight.bold,
             ),
@@ -61,16 +80,13 @@ class PatientAvatarCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 12.w,
-                  vertical: 6.h,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceGrayBlue,
                   borderRadius: BorderRadius.circular(20.r),
                 ),
                 child: Text(
-                  'Age: 32 yrs',
+                  displayAge,
                   style: AppTextStyles.bodySmall.copyWith(
                     fontWeight: FontWeight.w500,
                   ),
@@ -78,16 +94,13 @@ class PatientAvatarCard extends StatelessWidget {
               ),
               SizedBox(width: 8.w),
               Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 12.w,
-                  vertical: 6.h,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceGrayBlue,
                   borderRadius: BorderRadius.circular(20.r),
                 ),
                 child: Text(
-                  'Blood Type: A+',
+                  displayBlood,
                   style: AppTextStyles.bodySmall.copyWith(
                     fontWeight: FontWeight.w500,
                   ),

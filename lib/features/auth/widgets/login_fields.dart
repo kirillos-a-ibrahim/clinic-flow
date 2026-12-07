@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/validators.dart';
@@ -17,7 +18,7 @@ class LoginFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Email or Phone Number',
+          'Email',
           style: AppTextStyles.bodyMedium.copyWith(
             color: AppColors.textSecondary,
             fontWeight: FontWeight.w500,
@@ -26,11 +27,11 @@ class LoginFields extends StatelessWidget {
         SizedBox(height: 8.h),
         TextFormField(
           controller: cubit.emailController,
-          keyboardType: TextInputType.text,
-          validator: AppValidators.validateEmailOrPhone,
-          onChanged: cubit.validateEmailOrPhoneInput,
+          keyboardType: TextInputType.emailAddress,
+          validator: AppValidators.validateEmail,
+          onChanged: cubit.validateEmailInput,
           decoration: InputDecoration(
-            hintText: 'ahmed@gmail.com or 01xxxxxxxxx',
+            hintText: 'ahmed@gmail.com',
             hintStyle: AppTextStyles.bodyLarge.copyWith(
               color: AppColors.textMuted,
             ),
@@ -100,7 +101,8 @@ class LoginFields extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TextButton(
             style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            onPressed: () {},
+            onPressed: () =>
+                Navigator.pushNamed(context, AppRoutes.forgotPassword),
             child: Text(
               'Forgot Password?',
               style: AppTextStyles.bodyMedium.copyWith(

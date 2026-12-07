@@ -1,20 +1,37 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../controller/cubit/prescription_cubit.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
+import '../controller/cubit/prescription_cubit.dart';
 import '../controller/cubit/prescription_state.dart';
 
 class WritePrescriptionScreen extends StatelessWidget {
-  const WritePrescriptionScreen({super.key});
+  final String patientId;
+  final String? recordId;
+  final List<String>? initialMedications;
+
+  const WritePrescriptionScreen({
+    super.key,
+    required this.patientId,
+    this.recordId,
+    this.initialMedications,
+  });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => PrescriptionCubit(),
+      create: (_) => PrescriptionCubit(
+        patientId: patientId,
+        doctorId: FirebaseAuth.instance.currentUser!.uid,
+        recordId: recordId,
+        initialMedications: initialMedications,
+      ),
       child: const _WritePrescriptionView(),
     );
   }
@@ -31,7 +48,6 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
 
-  // الاقتراحات
   final List<String> _suggestions = [
     'as needed',
     'twice daily',
@@ -41,8 +57,6 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
   @override
   void initState() {
     super.initState();
-
-    // تحديث الشاشة عند ظهور أو اختفاء الكيبورد
     _focusNode.addListener(() {
       setState(() {});
     });
@@ -55,39 +69,105 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
     super.dispose();
   }
 
-  // إرسال الروشتة
-  void _sendPrescription() {
-    // لو الخانة فاضية مفيش حاجة تتبعت
-    if (_controller.text.trim().isEmpty) {
-      return;
-    }
-
-    // الكيوبت هو اللي بيقسم السطور وبيضيفها للقائمة
-    context.read<PrescriptionCubit>().sendPrescription(_controller.text);
-
+  void _addDraftMedication() {
+    if (_controller.text.trim().isEmpty) return;
+    context.read<PrescriptionCubit>().addMedications(_controller.text);
     _controller.clear();
-
-    _focusNode.unfocus();
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Prescription sent to patient')),
-    );
   }
 
-  // إضافة اقتراح إلى النص
-  void _addSuggestion(String text) {
-    String currentText = _controller.text;
-    String newText;
+  Future<void> _savePrescription() async {
+    final cubit = context.read<PrescriptionCubit>();
+    if (cubit.state.isSaving) return;
 
-    if (currentText.isEmpty || currentText.endsWith(' ')) {
-      newText = currentText + text;
-    } else {
-      newText = '$currentText $text';
+    try {
+      final saved = await cubit.savePrescription(_controller.text);
+      if (!mounted) return;
+
+      if (!saved) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please add at least one medication')),
+        );
+        return;
+      }
+
+      _controller.clear();
+      _focusNode.unfocus();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            cubit.isEditMode
+                ? 'Prescription updated'
+                : 'Prescription sent to patient',
+          ),
+        ),
+      );
+
+      Navigator.pop(context, true);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            cubit.isEditMode
+                ? 'Failed to update prescription'
+                : 'Failed to send prescription',
+          ),
+        ),
+      );
     }
+  }
+
+  Future<void> _confirmDelete() async {
+    final cubit = context.read<PrescriptionCubit>();
+    if (cubit.state.isSaving || !cubit.isEditMode) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete Prescription'),
+          content: const Text(
+            'Are you sure you want to delete this prescription?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: TextButton.styleFrom(foregroundColor: AppColors.error),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await cubit.deletePrescription();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Prescription deleted')));
+      Navigator.pop(context, true);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to delete prescription')),
+      );
+    }
+  }
+
+  void _addSuggestion(String text) {
+    final currentText = _controller.text;
+    final newText = (currentText.isEmpty || currentText.endsWith(' '))
+        ? currentText + text
+        : '$currentText $text';
 
     _controller.text = newText;
-
-    // وضع مؤشر الكتابة في نهاية النص
     _controller.selection = TextSelection.fromPosition(
       TextPosition(offset: newText.length),
     );
@@ -95,48 +175,40 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
 
   @override
   Widget build(BuildContext context) {
+    final isEditMode = context.read<PrescriptionCubit>().isEditMode;
+
     return Scaffold(
       resizeToAvoidBottomInset: true,
-
-      appBar: _buildAppBar(),
-
+      appBar: _buildAppBar(isEditMode),
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        // لما ادوس بره مكان كتابة الروشتات هيقفل الكيبورد
         onTap: () {
           FocusScope.of(context).unfocus();
         },
-
         child: Column(
           children: [
             _buildPatientInfo(),
-
             Expanded(child: _buildPad()),
-
-            _buildSendButton(),
-
-            // إظهار الاقتراحات عند فتح الكيبورد
+            _buildSendButton(isEditMode),
+            if (isEditMode && !_focusNode.hasFocus) _buildDeleteButton(),
             if (_focusNode.hasFocus) _buildSuggestions(),
+            SizedBox(height: 16.h),
           ],
         ),
       ),
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
+  PreferredSizeWidget _buildAppBar(bool isEditMode) {
     return AppBar(
-      // backgroundColor: AppColors.surfaceWhite,
-      //surfaceTintColor: Colors.transparent,
       centerTitle: false,
       titleSpacing: 0,
-
       leading: IconButton(
         onPressed: () {
           Navigator.pop(context);
         },
         icon: const Icon(Icons.arrow_back),
       ),
-
       title: Row(
         children: [
           ClipRRect(
@@ -149,115 +221,115 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
             ),
           ),
           const SizedBox(width: 10),
-
-          Text('Write Prescription', style: AppTextStyles.headlineSmall),
+          Text(
+            isEditMode ? 'Edit Prescription' : 'Write Prescription',
+            style: AppTextStyles.headlineSmall,
+          ),
         ],
       ),
-
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 16),
-
-          child: CircleAvatar(
-            radius: 18,
-            backgroundColor: AppColors.roleSwitcherBg,
-            backgroundImage: AssetImage(AppAssets.doctorJaneAvatar),
+          child: BlocBuilder<PrescriptionCubit, PrescriptionState>(
+            builder: (context, state) {
+              return ProfileAvatarImage(
+                imageUrl: state.doctorPhotoUrl,
+                fullName: state.doctorName,
+                width: 36,
+                height: 36,
+                fontSize: 13,
+              );
+            },
           ),
         ),
       ],
     );
   }
 
-  //
   Widget _buildPatientInfo() {
     return Padding(
       padding: const EdgeInsets.all(16),
-
-      child: Row(
-        children: [
-          // الصورة بتاعت المريض وحالة الحساب بتاعه
-          Stack(
+      child: BlocBuilder<PrescriptionCubit, PrescriptionState>(
+        builder: (context, state) {
+          return Row(
             children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: AppColors.surfaceGrayBlue,
-                backgroundImage: AssetImage(AppAssets.patientAnnaSmith),
-              ),
-              Positioned(
-                bottom: 0,
-                right: 0,
-                child: Container(
-                  width: 11,
-                  height: 11,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryMedium,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.scaffoldBackground,
-                      width: 2,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(width: 12),
-
-          // اسم المريض وبياناته
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-
-            children: [
-              Row(
+              Stack(
                 children: [
-                  Text('Anna Smith', style: AppTextStyles.titleLarge),
-
-                  const SizedBox(width: 6),
-
-                  Text('(32 yrs)', style: AppTextStyles.bodySmall),
-                ],
-              ),
-
-              const SizedBox(height: 2),
-
-              Row(
-                children: [
-                  const Icon(
-                    Icons.verified_user_outlined,
-                    size: 14,
-                    color: AppColors.primaryMedium,
+                  ProfileAvatarImage(
+                    imageUrl: state.patientPhotoUrl,
+                    fullName: state.patientName,
+                    width: 44,
+                    height: 44,
+                    fontSize: 15,
                   ),
-
-                  const SizedBox(width: 4),
-
-                  Text(
-                    'Active Record • No allergies',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.primaryMedium,
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: Container(
+                      width: 11,
+                      height: 11,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryMedium,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.scaffoldBackground,
+                          width: 2,
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(state.patientName, style: AppTextStyles.titleLarge),
+                      const SizedBox(width: 6),
+                      Text(
+                        '(${state.patientAge})',
+                        style: AppTextStyles.bodySmall,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.verified_user_outlined,
+                        size: 14,
+                        color: AppColors.primaryMedium,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        state.patientBloodGroup.isNotEmpty
+                            ? 'Active Record • Blood ${state.patientBloodGroup}'
+                            : 'Active Record',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.primaryMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 
-  // مساحة كتابة الروشتة
   Widget _buildPad() {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 4, 16, 14),
       padding: const EdgeInsets.all(16),
-
       decoration: BoxDecoration(
         color: AppColors.surfaceWhite,
         borderRadius: BorderRadius.circular(24),
-
         border: Border.all(color: AppColors.surfaceGrayBlue),
-
         boxShadow: [
           BoxShadow(
             color: AppColors.textPrimary.withValues(alpha: 0.04),
@@ -266,10 +338,8 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
           ),
         ],
       ),
-
       child: Column(
         children: [
-          // عنوان مساحة الروشتة
           Row(
             children: [
               const Icon(
@@ -277,9 +347,7 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
                 size: 18,
                 color: AppColors.primaryMedium,
               ),
-
               const SizedBox(width: 6),
-
               Text(
                 'PRESCRIPTION PAD',
                 style: AppTextStyles.bodySmall.copyWith(
@@ -288,90 +356,110 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
                   letterSpacing: 0.5,
                 ),
               ),
-
               const Spacer(),
-
-              Text('Dr. Jane Smith', style: AppTextStyles.bodySmall),
+              BlocBuilder<PrescriptionCubit, PrescriptionState>(
+                builder: (context, state) {
+                  return Text(state.doctorName, style: AppTextStyles.bodySmall);
+                },
+              ),
             ],
           ),
-
           const Divider(color: AppColors.surfaceGrayBlue),
-
-          // مساحة كتابة الروشته
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-
               onTap: () {
                 _focusNode.requestFocus();
               },
-
               child: SingleChildScrollView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
-
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-
                   children: [
-                    // عرض الأدوية اللي تم إرسالها (من الكيوبت)
                     BlocBuilder<PrescriptionCubit, PrescriptionState>(
                       builder: (context, state) {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            for (String item in state.sentItems)
-                              _buildSentItem(item),
+                            for (
+                              int i = 0;
+                              i < state.draftMedications.length;
+                              i++
+                            )
+                              _buildDraftItem(
+                                index: i,
+                                text: state.draftMedications[i],
+                              ),
                           ],
                         );
                       },
                     ),
-
-                    // خانة كتابة الدوا
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         const Padding(
-                          padding: EdgeInsets.only(top: 14, right: 10),
-
+                          padding: EdgeInsets.only(right: 10),
                           child: CircleAvatar(
                             radius: 3,
                             backgroundColor: AppColors.primaryMedium,
                           ),
                         ),
-
                         Expanded(
                           child: TextField(
                             controller: _controller,
                             focusNode: _focusNode,
-
                             autofocus: false,
                             maxLines: null,
-
                             keyboardType: TextInputType.multiline,
-
                             textCapitalization: TextCapitalization.sentences,
-
                             cursorColor: AppColors.primaryMedium,
-
                             style: AppTextStyles.titleMedium.copyWith(
                               color: AppColors.primaryMedium,
                             ),
-
                             decoration: InputDecoration(
                               hintText:
                                   'Write medication, dose and frequency...',
-
                               hintStyle: AppTextStyles.bodyLarge.copyWith(
                                 color: AppColors.textMuted,
                               ),
-
                               border: InputBorder.none,
-
                               contentPadding: const EdgeInsets.symmetric(
                                 vertical: 8,
                               ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        InkWell(
+                          onTap: _addDraftMedication,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.roleSwitcherBg,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.add_rounded,
+                                  size: 16,
+                                  color: AppColors.primaryMedium,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  'Add',
+                                  style: AppTextStyles.caption.copyWith(
+                                    color: AppColors.primaryMedium,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -387,96 +475,145 @@ class _WritePrescriptionViewState extends State<_WritePrescriptionView> {
     );
   }
 
-  // شكل الدوا بعد إرساله
-  Widget _buildSentItem(String text) {
+  Widget _buildDraftItem({required int index, required String text}) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
-
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.surfaceGrayBlue)),
       ),
-
       child: Row(
         children: [
-          const CircleAvatar(
-            radius: 3,
-            backgroundColor: AppColors.primaryMedium,
+          Container(
+            width: 22,
+            height: 22,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.roleSwitcherBg,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              '${index + 1}',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.primaryMedium,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
-
           const SizedBox(width: 10),
-
           Expanded(child: Text(text, style: AppTextStyles.bodyMedium)),
-
-          const Icon(
-            Icons.check_circle_outline,
-            size: 20,
-            color: AppColors.textSecondary,
+          IconButton(
+            onPressed: () {
+              context.read<PrescriptionCubit>().removeMedication(index);
+            },
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            icon: const Icon(
+              Icons.close_rounded,
+              size: 18,
+              color: AppColors.error,
+            ),
           ),
         ],
       ),
     );
   }
 
-  // الارسال
-  Widget _buildSendButton() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-
-      child: GestureDetector(
-        onTap: _sendPrescription,
-
-        child: Container(
-          height: 52,
-
-          decoration: BoxDecoration(
-            gradient: AppGradients.primaryButtonGradient,
-            borderRadius: BorderRadius.circular(30),
-          ),
-
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-
-            children: [
-              const Icon(
-                Icons.send_outlined,
-                size: 20,
-                color: AppColors.surfaceWhite,
+  Widget _buildSendButton(bool isEditMode) {
+    return BlocBuilder<PrescriptionCubit, PrescriptionState>(
+      builder: (context, state) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: GestureDetector(
+            onTap: state.isSaving ? null : _savePrescription,
+            child: Container(
+              height: 52,
+              decoration: BoxDecoration(
+                gradient: AppGradients.primaryButtonGradient,
+                borderRadius: BorderRadius.circular(30),
               ),
-
-              const SizedBox(width: 10),
-
-              Text(
-                'Send Prescription to Patient',
-                style: AppTextStyles.buttonText,
-              ),
-            ],
+              child: state.isSaving
+                  ? const Center(
+                      child: SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.surfaceWhite,
+                        ),
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          isEditMode
+                              ? Icons.check_circle_outline
+                              : Icons.send_outlined,
+                          size: 20,
+                          color: AppColors.surfaceWhite,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          isEditMode
+                              ? 'Save Changes'
+                              : 'Send Prescription to Patient',
+                          style: AppTextStyles.buttonText,
+                        ),
+                      ],
+                    ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  // الاقتراحات اللي ممكن تتكتب على طول في الروشتات
+  Widget _buildDeleteButton() {
+    return BlocBuilder<PrescriptionCubit, PrescriptionState>(
+      builder: (context, state) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: OutlinedButton.icon(
+              onPressed: state.isSaving ? null : _confirmDelete,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.error,
+                side: BorderSide(
+                  color: AppColors.error.withValues(alpha: 0.35),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
+                ),
+              ),
+              icon: const Icon(Icons.delete_outline, size: 18),
+              label: Text(
+                'Delete Prescription',
+                style: AppTextStyles.buttonText.copyWith(
+                  color: AppColors.error,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildSuggestions() {
     return Container(
       width: double.infinity,
-
       color: AppColors.roleSwitcherBg,
-
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-
       child: Wrap(
         spacing: 8,
-
         children: [
-          for (String suggestion in _suggestions)
+          for (final suggestion in _suggestions)
             ActionChip(
               label: Text(suggestion, style: AppTextStyles.bodySmall),
-
               backgroundColor: AppColors.surfaceWhite,
-
               side: BorderSide.none,
-
               onPressed: () {
                 _addSuggestion(suggestion);
               },

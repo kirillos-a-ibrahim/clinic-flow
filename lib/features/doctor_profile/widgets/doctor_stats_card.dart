@@ -5,10 +5,17 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 
 class DoctorStatsCard extends StatelessWidget {
-  const DoctorStatsCard({super.key});
+  final String? experienceText;
+
+  const DoctorStatsCard({super.key, this.experienceText});
 
   @override
   Widget build(BuildContext context) {
+    final displayExperience =
+        (experienceText != null && experienceText!.trim().isNotEmpty)
+        ? experienceText!.trim()
+        : '12 Yrs';
+
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(vertical: 18.h),
@@ -43,7 +50,7 @@ class DoctorStatsCard extends StatelessWidget {
           ),
           SizedBox(height: 8.h),
           Text(
-            '12 Yrs',
+            displayExperience,
             style: AppTextStyles.headlineSmall.copyWith(
               fontWeight: FontWeight.bold,
             ),

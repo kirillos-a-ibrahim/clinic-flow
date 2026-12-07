@@ -2,17 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/profile_avatar_image.dart';
 
 class DoctorHeaderAppBar extends StatelessWidget {
   final String subtitle;
-  final String avatarPath;
+  final String? doctorName;
+  final String? avatarPath;
   final String logoPath;
   final VoidCallback? onAvatarTap;
 
   const DoctorHeaderAppBar({
     super.key,
     required this.subtitle,
-    required this.avatarPath,
+    this.doctorName,
+    this.avatarPath,
     required this.logoPath,
     this.onAvatarTap,
   });
@@ -90,9 +93,13 @@ class DoctorHeaderAppBar extends StatelessWidget {
                 width: 1.w,
               ),
             ),
-            child: ClipRRect(
+            child: ProfileAvatarImage(
+              imageUrl: avatarPath,
+              fullName: doctorName ?? subtitle,
+              width: 32.w,
+              height: 32.h,
               borderRadius: BorderRadius.circular(20.r),
-              child: Image.asset(avatarPath, fit: BoxFit.cover),
+              fontSize: 12.sp,
             ),
           ),
         ),

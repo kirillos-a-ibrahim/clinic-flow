@@ -1,15 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 
 class DoctorAvatarSection extends StatelessWidget {
-  const DoctorAvatarSection({super.key});
+  final String? fullName;
+  final String? specialty;
+  final String? suiteNumber;
+  final String? photoUrl;
+  final bool isVerified;
+
+  const DoctorAvatarSection({
+    super.key,
+    this.fullName,
+    this.specialty,
+    this.suiteNumber,
+    this.photoUrl,
+    this.isVerified = true,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final displayName = (fullName != null && fullName!.trim().isNotEmpty)
+        ? fullName!.trim()
+        : 'Dr. Jane Smith, MD';
+    final displaySpecialty = (specialty != null && specialty!.trim().isNotEmpty)
+        ? specialty!.trim()
+        : 'General & Internal Medicine';
+    final displaySuite = (suiteNumber != null && suiteNumber!.trim().isNotEmpty)
+        ? 'ClinicFlow Central • ${suiteNumber!.trim()}'
+        : 'ClinicFlow Central • Suite 4B';
+
     return Column(
       children: [
         Center(
@@ -22,14 +45,12 @@ class DoctorAvatarSection extends StatelessWidget {
                 width: 2.w,
               ),
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(60.r),
-              child: Image.asset(
-                AppAssets.doctorJaneAvatar,
-                width: 110.r,
-                height: 110.r,
-                fit: BoxFit.cover,
-              ),
+            child: ProfileAvatarImage(
+              imageUrl: photoUrl,
+              fullName: displayName,
+              width: 110.r,
+              height: 110.r,
+              fontSize: 34.sp,
             ),
           ),
         ),
@@ -38,22 +59,18 @@ class DoctorAvatarSection extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              'Dr. Jane Smith, MD',
-              style: AppTextStyles.headlineMedium.copyWith(
-                fontSize: 20.sp,
-              ),
+              displayName,
+              style: AppTextStyles.headlineMedium.copyWith(fontSize: 20.sp),
             ),
-            SizedBox(width: 6.w),
-            Icon(
-              Icons.verified,
-              color: AppColors.primaryMedium,
-              size: 20.sp,
-            ),
+            if (isVerified) ...[
+              SizedBox(width: 6.w),
+              Icon(Icons.verified, color: AppColors.primaryMedium, size: 20.sp),
+            ],
           ],
         ),
         SizedBox(height: 4.h),
         Text(
-          'General & Internal Medicine',
+          displaySpecialty,
           style: AppTextStyles.bodyMedium.copyWith(
             color: AppColors.textSecondary,
             fontWeight: FontWeight.w500,
@@ -76,7 +93,7 @@ class DoctorAvatarSection extends StatelessWidget {
               ),
               SizedBox(width: 6.w),
               Text(
-                'ClinicFlow Central • Suite 4B',
+                displaySuite,
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.textSecondary,
                   fontWeight: FontWeight.w600,

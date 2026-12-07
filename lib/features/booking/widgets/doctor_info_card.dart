@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 
 class DoctorInfoCard extends StatelessWidget {
   final String name;
@@ -30,20 +31,13 @@ class DoctorInfoCard extends StatelessWidget {
         children: [
           Stack(
             children: [
-              ClipRRect(
+              ProfileAvatarImage(
+                imageUrl: imagePath,
+                fullName: name,
+                width: 64,
+                height: 64,
                 borderRadius: BorderRadius.circular(16),
-                child: Image.asset(
-                  imagePath,
-                  width: 64,
-                  height: 64,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Container(
-                    width: 64,
-                    height: 64,
-                    color: AppColors.surfaceGrayBlue,
-                    child: const Icon(Icons.person, color: AppColors.primaryMedium),
-                  ),
-                ),
+                fontSize: 20,
               ),
               Positioned(
                 bottom: 2,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 import 'booking_info_tile.dart';
 
 class AppointmentDetailsCard extends StatelessWidget {
@@ -37,21 +38,13 @@ class AppointmentDetailsCard extends StatelessWidget {
             children: [
               Stack(
                 children: [
-                  ClipRRect(
+                  ProfileAvatarImage(
+                    imageUrl: doctorImage,
+                    fullName: doctorName,
+                    width: 72,
+                    height: 72,
                     borderRadius: BorderRadius.circular(18),
-                    child: Image.asset(
-                      doctorImage,
-                      width: 72,
-                      height: 72,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
-                        width: 72,
-                        height: 72,
-                        color: AppColors.surfaceGrayBlue,
-                        child: const Icon(Icons.person,
-                            color: AppColors.primaryMedium),
-                      ),
-                    ),
+                    fontSize: 22,
                   ),
                   Positioned(
                     bottom: 2,

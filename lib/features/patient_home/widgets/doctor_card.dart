@@ -1,17 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/profile_avatar_image.dart';
 
 class DoctorCard extends StatelessWidget {
   final bool isAvailable;
+  final String? doctorName;
+  final String? specialty;
+  final String? experienceText;
+  final String? workingHours;
+  final String? photoUrl;
+  final VoidCallback? onBookVisitTap;
+  final VoidCallback? onMessageTap;
 
-  const DoctorCard({super.key, required this.isAvailable});
+  const DoctorCard({
+    super.key,
+    required this.isAvailable,
+    this.doctorName,
+    this.specialty,
+    this.experienceText,
+    this.workingHours,
+    this.photoUrl,
+    this.onBookVisitTap,
+    this.onMessageTap,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final displayName = (doctorName != null && doctorName!.trim().isNotEmpty)
+        ? doctorName!.trim()
+        : 'Dr. Jane Smith, MD';
+    final displaySpecialty = (specialty != null && specialty!.trim().isNotEmpty)
+        ? specialty!.trim()
+        : 'General & Internal Medicine';
+    final displayExperience =
+        (experienceText != null && experienceText!.trim().isNotEmpty)
+        ? experienceText!.trim()
+        : '12 Years Clinical Practice';
+    final displayHours =
+        (workingHours != null && workingHours!.trim().isNotEmpty)
+        ? workingHours!.trim()
+        : 'Mon – Fri: 8:00 AM – 6:00 PM • Sat: 9:00 AM – 1:00 PM';
+
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -37,14 +69,13 @@ class DoctorCard extends StatelessWidget {
             children: [
               Stack(
                 children: [
-                  ClipRRect(
+                  ProfileAvatarImage(
+                    imageUrl: photoUrl,
+                    fullName: displayName,
+                    width: 64.r,
+                    height: 64.r,
                     borderRadius: BorderRadius.circular(16.r),
-                    child: Image.asset(
-                      AppAssets.doctorJaneAvatar,
-                      width: 64.r,
-                      height: 64.r,
-                      fit: BoxFit.cover,
-                    ),
+                    fontSize: 20.sp,
                   ),
                   Positioned(
                     bottom: 0,
@@ -53,7 +84,9 @@ class DoctorCard extends StatelessWidget {
                       width: 14.r,
                       height: 14.r,
                       decoration: BoxDecoration(
-                        color: isAvailable ? AppColors.success : AppColors.error,
+                        color: isAvailable
+                            ? AppColors.success
+                            : AppColors.error,
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: AppColors.surfaceWhite,
@@ -107,20 +140,14 @@ class DoctorCard extends StatelessWidget {
                     ),
                     SizedBox(height: 6.h),
                     Text(
-                      'Dr. Jane Smith, MD',
+                      displayName,
                       style: AppTextStyles.titleLarge.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     SizedBox(height: 2.h),
-                    Text(
-                      'General & Internal Medicine',
-                      style: AppTextStyles.bodySmall,
-                    ),
-                    Text(
-                      '12 Years Clinical Practice',
-                      style: AppTextStyles.bodySmall,
-                    ),
+                    Text(displaySpecialty, style: AppTextStyles.bodySmall),
+                    Text(displayExperience, style: AppTextStyles.bodySmall),
                   ],
                 ),
               ),
@@ -156,7 +183,7 @@ class DoctorCard extends StatelessWidget {
                       ),
                       SizedBox(height: 1.h),
                       Text(
-                        'Mon – Fri: 8:00 AM – 6:00 PM • Sat: 9:00 AM – 1:00 PM',
+                        displayHours,
                         style: AppTextStyles.caption.copyWith(
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.w600,
@@ -173,15 +200,9 @@ class DoctorCard extends StatelessWidget {
             children: [
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: () {},
-                  icon: Icon(
-                    Icons.calendar_today_outlined,
-                    size: 16.sp,
-                  ),
-                  label: Text(
-                    'Book Visit',
-                    style: AppTextStyles.buttonText,
-                  ),
+                  onPressed: onBookVisitTap,
+                  icon: Icon(Icons.calendar_today_outlined, size: 16.sp),
+                  label: Text('Book Visit', style: AppTextStyles.buttonText),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryMedium,
                     foregroundColor: AppColors.surfaceWhite,
@@ -196,7 +217,7 @@ class DoctorCard extends StatelessWidget {
               SizedBox(width: 10.w),
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: () {},
+                  onPressed: onMessageTap,
                   icon: Icon(
                     Icons.chat_bubble_outline,
                     size: 16.sp,

@@ -20,7 +20,7 @@ class SetNewPasswordScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => SetNewPasswordCubit(
-        repository: FakeAuthRepository(),
+        repository: FirebaseAuthRepository(),
         resetToken: resetToken,
       ),
       child: const _SetNewPasswordView(),

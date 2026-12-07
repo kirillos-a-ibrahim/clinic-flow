@@ -1,5 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/constants/firebase_collections.dart';
 
 part 'register_state.dart';
 
@@ -12,10 +16,18 @@ class RegisterCubit extends Cubit<RegisterState> {
 
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   final TextEditingController fullNameController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
   final TextEditingController dateOfBirthController = TextEditingController();
   final TextEditingController phoneNumberController = TextEditingController();
   bool isPhoneVerified = false;
+  bool isPasswordObscured = true;
   String? selectedBloodGroup;
+
+  void togglePasswordVisibility() {
+    isPasswordObscured = !isPasswordObscured;
+    emit(RegisterPasswordVisibilityChangedState());
+  }
 
   void pickDateOfBirth(BuildContext context) async {
     final picked = await showDatePicker(
@@ -25,12 +37,16 @@ class RegisterCubit extends Cubit<RegisterState> {
       lastDate: DateTime.now(),
     );
     if (picked != null) {
-      final age = DateTime.now().year - picked.year;
+      final now = DateTime.now();
+      var age = now.year - picked.year;
+      if (now.month < picked.month ||
+          (now.month == picked.month && now.day < picked.day)) {
+        age--;
+      }
       final day = picked.day.toString().padLeft(2, '0');
       final month = picked.month.toString().padLeft(2, '0');
-      dateOfBirthController.text =
-          '$age years (${picked.year}-$month-$day)';
-      emit(RegisterDatePickedState());
+      dateOfBirthController.text = '$age years (${picked.year}-$month-$day)';
+      if (!isClosed) emit(RegisterDatePickedState());
     }
   }
 
@@ -44,15 +60,53 @@ class RegisterCubit extends Cubit<RegisterState> {
     emit(RegisterBloodGroupChangedState());
   }
 
-  void register() {
-    if (formKey.currentState!.validate()) {
-      emit(RegisterSuccessState());
+  Future<void> register() async {
+    if (!formKey.currentState!.validate()) return;
+
+    emit(RegisterLoadingState());
+
+    try {
+      final credential =
+          await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: emailController.text.trim(),
+        password: passwordController.text,
+      );
+
+      final uid = credential.user!.uid;
+      final firestore = FirebaseFirestore.instance;
+
+      await firestore.collection(FirebaseCollections.patients).doc(uid).set({
+        'uid': uid,
+        'role': 'patient',
+        'fullName': fullNameController.text.trim(),
+        'email': emailController.text.trim(),
+        'dateOfBirth': dateOfBirthController.text.trim(),
+        'phoneNumber': phoneNumberController.text.trim(),
+        'bloodGroup': selectedBloodGroup ?? '',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      if (!isClosed) emit(RegisterSuccessState(true));
+    } on FirebaseAuthException catch (e) {
+      String message = 'Registration failed. Please try again.';
+      if (e.code == 'email-already-in-use') {
+        message = 'This email is already registered.';
+      } else if (e.code == 'weak-password') {
+        message = 'Password is too weak.';
+      } else if (e.code == 'invalid-email') {
+        message = 'Invalid email address.';
+      }
+      if (!isClosed) emit(RegisterErrorState(message));
+    } catch (e) {
+      if (!isClosed) emit(RegisterErrorState('Something went wrong: $e'));
     }
   }
 
   @override
   Future<void> close() {
     fullNameController.dispose();
+    emailController.dispose();
+    passwordController.dispose();
     dateOfBirthController.dispose();
     phoneNumberController.dispose();
     return super.close();

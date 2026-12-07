@@ -1,3 +1,4 @@
+import 'package:clinicflow/features/prescriptions_uploads/screens/write_prescription_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -6,6 +7,7 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../core/utils/file_launcher.dart';
 import '../controller/cubit/consultation_cubit.dart';
 import '../controller/cubit/consultation_state.dart';
 import '../data/models/patient.dart';
@@ -23,7 +25,7 @@ class ActiveConsultationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ConsultationCubit(patient),
+      create: (_) => ConsultationCubit(patient)..loadRecords(),
       child: const _ConsultationView(),
     );
   }
@@ -67,10 +69,39 @@ class _ConsultationView extends StatelessWidget {
                                   .selectTab,
                             ),
                             const SizedBox(height: 20),
-                            if (state.tab == ConsultationTab.prescriptions)
-                              _PrescriptionsTab(patient: state.patient)
+
+                            if (state.status == ConsultationStatus.initial ||
+                                state.status == ConsultationStatus.loading)
+                              const Center(child: CircularProgressIndicator())
+                            else if (state.status == ConsultationStatus.failure)
+                              Center(
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      state.errorMessage ??
+                                          'Unable to load medical records',
+                                      textAlign: TextAlign.center,
+                                      style: AppTextStyles.bodySmall,
+                                    ),
+                                    TextButton(
+                                      onPressed: () {
+                                        context
+                                            .read<ConsultationCubit>()
+                                            .loadRecords();
+                                      },
+                                      child: const Text('Try Again'),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else if (state.tab == ConsultationTab.prescriptions)
+                              _PrescriptionsTab(
+                                patientId: patient.id,
+                                prescriptions: state.prescriptions,
+                                labReports: state.labReports,
+                              )
                             else
-                              _LabTestsTab(patient: state.patient),
+                              _LabTestsTab(labReports: state.labReports),
                           ],
                         );
                       },
@@ -82,7 +113,18 @@ class _ConsultationView extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: CreatePrescriptionButton(
-                onPressed: () {},
+                onPressed: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          WritePrescriptionScreen(patientId: patient.id),
+                    ),
+                  );
+                  if (context.mounted) {
+                    context.read<ConsultationCubit>().loadRecords();
+                  }
+                },
               ),
             ),
           ],
@@ -180,7 +222,9 @@ class _QueueRow extends StatelessWidget {
                 ),
                 SizedBox(width: 6.w),
                 Text(
-                  'IN CONSULTATION: ${(patient.consultationRoom ?? '').toUpperCase()}',
+                  (patient.consultationRoom?.trim().isNotEmpty ?? false)
+                      ? 'IN CONSULTATION: ${patient.consultationRoom!.toUpperCase()}'
+                      : 'IN CONSULTATION',
                   style: AppTextStyles.caption.copyWith(
                     fontSize: 9.sp,
                     fontWeight: FontWeight.w600,
@@ -196,32 +240,68 @@ class _QueueRow extends StatelessWidget {
 }
 
 class _PrescriptionsTab extends StatelessWidget {
-  const _PrescriptionsTab({required this.patient});
+  const _PrescriptionsTab({
+    required this.patientId,
+    required this.prescriptions,
+    required this.labReports,
+  });
 
-  final Patient patient;
+  final String patientId;
+  final List<Prescription> prescriptions;
+  final List<LabReport> labReports;
+
+  String _prescriptionSubtitle(Prescription p) {
+    final medsText = p.medications.isNotEmpty
+        ? p.medications.join(', ')
+        : (p.notes?.trim() ?? '');
+    final dateText = DateFormatter.date(p.date);
+    if (medsText.isEmpty) return dateText;
+    return p.medications.length > 1
+        ? '${p.medications.length} medications • $medsText'
+        : '$dateText • $medsText';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final recentLabs = patient.labReports.take(2).toList();
+    final recentLabs = labReports.take(2).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(
           title: 'Active & Past Medications',
-          trailing: '${patient.prescriptionsCount} on file',
+          trailing: '${prescriptions.length} on file',
         ),
-        if (patient.prescriptions.isEmpty)
+        if (prescriptions.isEmpty)
           const _EmptyHint('No prescriptions on file')
         else
-          for (final p in patient.prescriptions)
+          for (final p in prescriptions)
             DocumentTile(
               icon: Icons.medication_outlined,
               iconColor: AppColors.primaryMedium,
               iconBackground: AppColors.roleSwitcherBg,
-              title: p.medicationName,
-              subtitle:
-                  '${DateFormatter.monthShort(p.date)} ${p.date.day}, ${p.date.year}',
+              title: p.title,
+              subtitle: _prescriptionSubtitle(p),
+              trailing: Icon(
+                Icons.edit_outlined,
+                size: 18.sp,
+                color: AppColors.primaryMedium,
+              ),
+              onTap: () async {
+                final updated = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => WritePrescriptionScreen(
+                      patientId: patientId,
+                      recordId: p.id,
+                      initialMedications: p.medications,
+                    ),
+                  ),
+                );
+                if (updated == true && context.mounted) {
+                  context.read<ConsultationCubit>().loadRecords();
+                }
+              },
             ),
         SizedBox(height: 10.h),
         const SectionHeader(title: 'Recent Lab Reports'),
@@ -235,9 +315,9 @@ class _PrescriptionsTab extends StatelessWidget {
 }
 
 class _LabTestsTab extends StatelessWidget {
-  const _LabTestsTab({required this.patient});
+  const _LabTestsTab({required this.labReports});
 
-  final Patient patient;
+  final List<LabReport> labReports;
 
   @override
   Widget build(BuildContext context) {
@@ -246,12 +326,12 @@ class _LabTestsTab extends StatelessWidget {
       children: [
         SectionHeader(
           title: 'Lab Reports (PDFs)',
-          trailing: '${patient.labsCount} on file',
+          trailing: '${labReports.length} on file',
         ),
-        if (patient.labReports.isEmpty)
+        if (labReports.isEmpty)
           const _EmptyHint('No lab reports on file')
         else
-          for (final l in patient.labReports) _LabTile(report: l),
+          for (final l in labReports) _LabTile(report: l),
       ],
     );
   }
@@ -264,6 +344,9 @@ class _LabTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasFile =
+        report.fileUrl != null && report.fileUrl!.trim().isNotEmpty;
+
     return DocumentTile(
       icon: Icons.description_outlined,
       iconColor: AppColors.error,
@@ -271,6 +354,12 @@ class _LabTile extends StatelessWidget {
       title: report.title,
       subtitle:
           '${DateFormatter.monthShort(report.date)} ${report.date.day}, ${report.date.year}',
+      onTap: () => FileLauncher.openUrl(context, report.fileUrl),
+      trailing: Icon(
+        hasFile ? Icons.open_in_new_rounded : Icons.attach_file_outlined,
+        size: 18.sp,
+        color: hasFile ? AppColors.primaryMedium : AppColors.textMuted,
+      ),
     );
   }
 }
